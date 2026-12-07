@@ -346,7 +346,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             scheduleApproachAlert(context,prayerName,next);
             // The widget moves to the next prayer at the moment this one arrives, so it
             // does not depend on the launcher's own refresh period.
-            PrayerWidget.refreshAll(context);
+            PrayerWidget.refreshAll(context);NextPrayerNotification.update(context);
         }
         NotificationManager nm=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
         boolean gentle="gentle_reminder".equals(key);

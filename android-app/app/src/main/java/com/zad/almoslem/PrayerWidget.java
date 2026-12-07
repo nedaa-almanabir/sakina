@@ -44,6 +44,7 @@ public class PrayerWidget extends AppWidgetProvider {
         int hour = -1;
         int minute = 0;
         boolean tomorrow = false;
+        long at = 0L;
     }
 
     /** The next prayer for the saved city, computed offline. */
@@ -66,6 +67,7 @@ public class PrayerWidget extends AppWidgetProvider {
                 result.name = PRAYERS[i];
                 result.hour = today[i] / 60;
                 result.minute = today[i] % 60;
+                result.at = moment(now, zone, today[i], false);
                 return result;
             }
         }
@@ -78,10 +80,22 @@ public class PrayerWidget extends AppWidgetProvider {
                 result.hour = next[i] / 60;
                 result.minute = next[i] % 60;
                 result.tomorrow = true;
+                result.at = moment(now, zone, next[i], true);
                 return result;
             }
         }
         return result;
+    }
+
+    private static long moment(Calendar now, TimeZone zone, int minutesOfDay, boolean tomorrow) {
+        Calendar at = (Calendar) now.clone();
+        at.setTimeZone(zone);
+        at.set(Calendar.HOUR_OF_DAY, minutesOfDay / 60);
+        at.set(Calendar.MINUTE, minutesOfDay % 60);
+        at.set(Calendar.SECOND, 0);
+        at.set(Calendar.MILLISECOND, 0);
+        if (tomorrow) at.add(Calendar.DAY_OF_YEAR, 1);
+        return at.getTimeInMillis();
     }
 
     private static int[] timesFor(Context context, Calendar day, TimeZone zone, int method, boolean hanafi, boolean allowSaved) {

@@ -66,12 +66,43 @@ public class AdhanSettingsActivity extends Activity {
         intro.setPadding(0, dp(6), 0, dp(12));
         root.addView(intro);
 
+        root.addView(nextPrayerSwitch());
+
         for (String prayer : PRAYERS) root.addView(card(prayer));
 
         TextView note = label("التنبيهات تُضبط على هاتفك مباشرة وتعمل بدون إنترنت. إن كان وضع توفير الطاقة مفعّلًا يصبح الأذان إشعارًا صامتًا حتى توقفه.", 11, AppThemeColors.muted(this), false);
         note.setPadding(0, dp(14), 0, 0);
         root.addView(note);
         setContentView(AppTabs.wrap(this, scroll, "more"));
+    }
+
+    private LinearLayout nextPrayerSwitch() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(AppThemeColors.surface(this));
+        bg.setCornerRadius(dp(15));
+        card.setBackground(bg);
+
+        final android.widget.Switch toggle = new android.widget.Switch(this);
+        toggle.setText("إشعار الصلاة القادمة");
+        toggle.setTextSize(15);
+        toggle.setTextColor(AppThemeColors.text(this));
+        toggle.setChecked(prefs.getBoolean("next_prayer_notification_enabled", false));
+        card.addView(toggle);
+        TextView hint = label("إشعار ثابت في شريط الإشعارات يعرض الصلاة القادمة ووقتها والوقت الباقي عليها، بدون صوت ولا اهتزاز. لا يمكن سحبه بعيدًا ما دام مفعّلًا، ويختفي فورًا عند إيقافه.", 12, AppThemeColors.muted(this), false);
+        hint.setPadding(0, dp(4), 0, 0);
+        card.addView(hint);
+        toggle.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("next_prayer_notification_enabled", checked).apply();
+            NextPrayerNotification.update(AdhanSettingsActivity.this);
+        });
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(10);
+        card.setLayoutParams(lp);
+        return card;
     }
 
     private LinearLayout card(final String prayer) {
