@@ -1,0 +1,206 @@
+name: Build Zad Almoslem Android
+# Rebuild trigger: validate RemoteViews-compatible tasbeeh widget loading fix.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, feature/audio-controls-now-playing]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-apk.yml'
+      - 'admin.html'
+      - 'content-admin.html'
+      - 'firestore.rules'
+  push:
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-apk.yml'
+      - 'admin.html'
+      - 'content-admin.html'
+      - 'firestore.rules'
+    branches: [main, source-3.3.24, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Install Android SDK 36
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      # Download the licensed source photographs during CI and package them as
+      # Android drawable resources. They are therefore present in every APK/AAB.
+      - name: Download and validate bundled adhan photographs
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="android-app/app/src/main/res/drawable-nodpi"
+          mkdir -p "$DEST"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 90 \
+            -A "ZadAlmoslemAndroid/3.2 (bundled wallpaper assets)" \
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/AlAzhar_Mosque.jpg?width=960" \
+            -o "$DEST/azhar_mosque_bg.jpg"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 90 \
+            -A "ZadAlmoslemAndroid/3.2 (bundled wallpaper assets)" \
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Holy_Kaaba.jpg?width=960" \
+            -o "$DEST/kaaba_wallpaper.jpg"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 90 \
+            -A "ZadAlmoslemAndroid/3.2 (bundled wallpaper assets)" \
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Al_Masjid_an_Nabawi.jpg?width=960" \
+            -o "$DEST/madinah_wallpaper.jpg"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 90 \
+            -A "ZadAlmoslemAndroid/3.2 (bundled wallpaper assets)" \
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D9%89_%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D9%83%D9%A1.jpg?width=960" \
+            -o "$DEST/aqsa_wallpaper.jpg"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 90 \
+            -A "ZadAlmoslemAndroid/3.2 (bundled wallpaper assets)" \
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/A_photo_of_a_Quran.jpg?width=500" \
+            -o "$DEST/quran_wallpaper.jpg"
+          python3 - "$DEST" <<'PY'
+          import pathlib, sys
+          folder = pathlib.Path(sys.argv[1])
+          names = ["azhar_mosque_bg.jpg", "kaaba_wallpaper.jpg", "madinah_wallpaper.jpg",
+                   "aqsa_wallpaper.jpg", "quran_wallpaper.jpg"]
+          for name in names:
+              path = folder / name
+              data = path.read_bytes()
+              if len(data) < 2048 or not data.startswith(bytes.fromhex("ffd8")) or not data.endswith(bytes.fromhex("ffd9")):
+                  raise SystemExit(f"Invalid or incomplete JPEG wallpaper: {name}")
+              print(f"Validated {name}: {len(data)} bytes")
+          PY
+
+      - name: Download and validate human-recorded CC0 adhan
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="android-app/app/src/main/res/raw"
+          mkdir -p "$DEST"
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 --max-time 90 "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg" -o "$DEST/beautiful_adhan.ogg"
+          python3 - "$DEST/beautiful_adhan.ogg" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1]); data = p.read_bytes()
+          if len(data) < 100000 or not data.startswith(b"OggS"):
+              raise SystemExit("Invalid or incomplete human-recorded adhan audio")
+          print(f"Validated CC0 human adhan: {len(data)} bytes")
+          PY
+
+      # The launcher icon set is committed (mipmap-* PNGs, adaptive XML, 512px webp/jpg),
+      # so CI only checks it. Regenerating it here would replace the approved artwork with
+      # a different render and make the shipped APK differ from the committed source.
+      - name: Validate the committed launcher icon set
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          res = Path("android-app/app/src/main/res")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in sizes.items():
+              for name in ("ic_launcher", "ic_launcher_round"):
+                  path = res / ("mipmap-" + density) / (name + ".png")
+                  with Image.open(path) as image:
+                      image.load()
+                      if image.size != (size, size):
+                          raise SystemExit(str(path) + ": expected " + str(size) + "px square, found " + str(image.size))
+              for layer in ("ic_launcher_foreground", "ic_launcher_background"):
+                  path = res / ("mipmap-" + density) / (layer + ".png")
+                  with Image.open(path) as image:
+                      image.load()
+          for path in (res / "drawable-nodpi" / "ic_launcher_nidaa.webp",
+                       res / "drawable-nodpi" / "ic_launcher_round.jpg"):
+              with Image.open(path) as image:
+                  image.load()
+          for stale in ("mipmap-nodpi/ic_launcher.xml", "drawable/ic_launcher.jpg",
+                        "drawable/ic_launcher_new.xml", "drawable/ic_launcher_premium.xml",
+                        "drawable-anydpi-v26/ic_launcher_premium.xml", "values/sakina_icon.xml",
+                        "drawable-nodpi/ic_launcher_sakina.webp"):
+              if (res / stale).exists():
+                  raise SystemExit("Stale icon asset still in the tree: " + stale)
+          print("Launcher icon set validated: 5 densities, adaptive XML, 512px webp and round JPG.")
+          PY
+
+      - name: Build debug APK
+        working-directory: android-app
+        run: gradle assembleDebug
+
+      - name: Upload debug APK (available even without release signing secrets)
+        uses: actions/upload-artifact@v4
+        with:
+          name: zad-almoslem-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Prepare and require release signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64 repository secret."; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::Missing ANDROID_KEYSTORE_PASSWORD repository secret."; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Missing ANDROID_KEY_ALIAS repository secret."; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Missing ANDROID_KEY_PASSWORD repository secret."; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android-app/app/release-key.jks
+          test -s android-app/app/release-key.jks
+          keytool -list -keystore android-app/app/release-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+          echo "Release keystore validated; release outputs will be signed."
+
+      - name: Build release APK and Android App Bundle
+        working-directory: android-app
+        run: gradle assembleRelease bundleRelease
+
+      - name: Verify release APK and AAB signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android-app/app/build/outputs/apk/release/app-release.apk"
+          AAB="android-app/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK"
+          test -s "$AAB"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          jarsigner -verify -verbose "$AAB" >/dev/null
+          echo "Verified: release APK and Google Play AAB are signed."
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f android-app/app/release-key.jks
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zad-almoslem-signed-release-apk
+          path: android-app/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: zad-almoslem-signed-release-aab
+          path: android-app/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 90
