@@ -163,6 +163,17 @@ public class RadioPlaybackService extends MediaSessionService {
             return player == null ? START_NOT_STICKY : START_STICKY;
         }
         createChannel();
+        // Safety net for the five-second rule: if this service was started with
+        // startForegroundService, Android kills the app when no notification appears in
+        // time. Media3 takes the claim over once playback starts, but until then this
+        // keeps us legal.
+        try {
+            Notification preparing = buildPlaybackNotification("نداء", "جارٍ تجهيز الصوت");
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, preparing, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            else startForeground(NOTIFICATION, preparing);
+        } catch (Exception error) {
+            android.util.Log.w("ZadAlmoslem", "Preparing notification could not be posted", error);
+        }
         // Media3 owns the foreground claim for a MediaSessionService: isPlaybackOngoing()
         // reads Media3's own "started in foreground" flag, not the player. Asking Media3
         // to post the notification is what actually keeps the service alive.

@@ -27,8 +27,8 @@ android {
         applicationId 'com.zad.almoslem'
         minSdk 23
         targetSdk 36
-        versionCode 41
-        versionName '3.3.29'
+        versionCode 42
+        versionName '3.3.30'
     }
 
     signingConfigs {
