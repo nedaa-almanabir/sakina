@@ -197,25 +197,34 @@ public final class AppTabs {
         catch(Exception ignored){ return new JSONArray(); }
     }
 
-    private static void syncNavigation(Activity a,String active,LinearLayout bar) {
+    private static void syncNavigation(final Activity a,final String active,final LinearLayout bar) {
+        // Firebase's first touch of the process creates its client on the calling thread.
+        // That used to happen while the home screen was being built; keep it off the main
+        // thread and let the cached tabs stand until the answer arrives.
         try {
-        FirebaseFirestore.getInstance().collection("waqafat").document("app_navigation_config").get()
-            .addOnSuccessListener(snapshot->{
-                if(!snapshot.exists()||!snapshot.contains("tabs"))return;
-                Object value=snapshot.get("tabs");if(!(value instanceof java.util.List))return;
-                JSONArray tabs=new JSONArray();
-                for(Object item:(java.util.List<?>)value){
-                    if(item instanceof java.util.Map){
-                        JSONObject row=new JSONObject((java.util.Map<?,?>)item);
-                        tabs.put(row);
-                    }
+            new Thread(() -> {
+                try {
+                    FirebaseFirestore.getInstance().collection("waqafat").document("app_navigation_config").get()
+                        .addOnSuccessListener(snapshot->{
+                            if(!snapshot.exists()||!snapshot.contains("tabs"))return;
+                            Object value=snapshot.get("tabs");if(!(value instanceof java.util.List))return;
+                            JSONArray tabs=new JSONArray();
+                            for(Object item:(java.util.List<?>)value){
+                                if(item instanceof java.util.Map){
+                                    JSONObject row=new JSONObject((java.util.Map<?,?>)item);
+                                    tabs.put(row);
+                                }
+                            }
+                            if(tabs.length()==0)return;
+                            a.getSharedPreferences(PREFS,Activity.MODE_PRIVATE).edit().putString("tabs",tabs.toString()).apply();
+                            render(a,active,bar,tabs);
+                        });
+                } catch (Throwable error) {
+                    android.util.Log.w("ZadNavigation","Cloud navigation sync unavailable; using local tabs",error);
                 }
-                if(tabs.length()==0)return;
-                a.getSharedPreferences(PREFS,Activity.MODE_PRIVATE).edit().putString("tabs",tabs.toString()).apply();
-                render(a,active,bar,tabs);
-            });
-        } catch (RuntimeException e) {
-            android.util.Log.w("ZadNavigation","Cloud navigation sync unavailable; using local tabs",e);
+            },"zad-nav-sync").start();
+        } catch (Throwable error) {
+            android.util.Log.w("ZadNavigation","Cloud navigation sync unavailable; using local tabs",error);
         }
     }
 

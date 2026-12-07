@@ -2,6 +2,7 @@ package com.zad.almoslem;
 
 import android.content.Context;
 import android.util.Log;
+import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -23,6 +24,10 @@ final class StartupTrace {
     private static final String FILE = "startup-trace.txt";
     private static final String CRASH = "last-crash.txt";
     private static boolean handlerInstalled;
+    private static volatile String currentStep = "بدء التشغيل";
+    private static volatile TextView statusView;
+    private static final java.util.concurrent.ExecutorService WRITER =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     private StartupTrace() {}
 
@@ -37,9 +42,27 @@ final class StartupTrace {
         });
     }
 
+    /** The loading screen paints each step here, so a stall shows which step it reached. */
+    static void bindStatus(TextView view) {
+        statusView = view;
+        TextView target = view;
+        if (target != null) target.post(() -> target.setText(currentStep));
+    }
+
+    static TextView status() { return statusView; }
+
+    static String currentStep() { return currentStep; }
+
     static void step(Context context, String message) {
+        currentStep = message;
         Log.i("ZadStartup", message);
-        write(context, FILE, stamp() + "  " + message);
+        TextView target = statusView;
+        if (target != null) target.post(() -> target.setText(currentStep));
+        // Disk writes never run on the caller's thread: on a first launch the file system is
+        // cold and this used to be part of the launch path.
+        final Context app = context.getApplicationContext();
+        final String line = stamp() + "  " + message;
+        try { WRITER.execute(() -> write(app, FILE, line)); } catch (Throwable ignored) {}
     }
 
     static void crash(Context context, Throwable error) {
@@ -47,7 +70,9 @@ final class StartupTrace {
         StringWriter buffer = new StringWriter();
         error.printStackTrace(new PrintWriter(buffer));
         Log.e("ZadStartup", "Uncaught: " + buffer);
-        write(context, CRASH, stamp() + "  " + buffer);
+        final Context app = context.getApplicationContext();
+        final String text = stamp() + "  " + buffer;
+        try { WRITER.execute(() -> write(app, CRASH, text)); } catch (Throwable ignored) { write(app, CRASH, text); }
     }
 
     static String lastCrash(Context context) {

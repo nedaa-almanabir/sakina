@@ -2,17 +2,63 @@ package com.zad.almoslem;
 import android.Manifest;import android.app.Activity;import android.content.pm.PackageManager;import android.os.Build;import java.util.Calendar;import android.content.Intent;import android.graphics.Color;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.os.Bundle;import android.os.Handler;import android.os.Looper;import android.view.Gravity;import android.view.View;import android.widget.*;
 import java.util.Locale;
 public class HomeActivity extends Activity{
-String[] prayers={"الفجر","الظهر","العصر","المغرب","العشاء"};TextView[] times=new TextView[5];TextView sunriseTime;LinearLayout prayerHero;Handler visualHandler=new Handler(Looper.getMainLooper());Runnable visualTicker=new Runnable(){public void run(){refreshAdhanVisual();visualHandler.postDelayed(this,1000);}};int dp(float n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
+String[] prayers={"الفجر","الظهر","العصر","المغرب","العشاء"};TextView[] times=new TextView[5];TextView sunriseTime;LinearLayout prayerHero;TextView bootStatus;volatile boolean screenBuilt;Handler visualHandler=new Handler(Looper.getMainLooper());Runnable visualTicker=new Runnable(){public void run(){refreshAdhanVisual();visualHandler.postDelayed(this,1000);}};int dp(float n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
 GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
 TextView label(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(Gravity.CENTER);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
 void open(Class<?> c){startActivity(new Intent(this,c));}
 @Override public void onCreate(Bundle b){super.onCreate(b);
 StartupTrace.install(this);
 StartupTrace.step(this,"HomeActivity.onCreate started");
-// Draw something before any real work: a blank splash with nothing behind it is
-// indistinguishable from a hang, and this way the screen always shows a state.
-try{TextView boot=label("نداء — جارٍ التحميل…",16,Color.rgb(8,48,40),true);boot.setBackgroundColor(AppThemeColors.bg(this));setContentView(boot);}catch(Throwable ignored){}
-try{AppThemeColors.apply(this);StartupTrace.step(this,"theme ok");}catch(Throwable e){StartupTrace.crash(this,e);}try{ReminderReceiver.ensureDefaultDailyReminders(this);StartupTrace.step(this,"reminders ok");}catch(Throwable e){StartupTrace.crash(this,e);}try{RemoteAudioAssets.watchConnectivity(this);StartupTrace.step(this,"audio sync ok");}catch(Throwable e){StartupTrace.crash(this,e);}if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2401);try{build();StartupTrace.step(this,"home screen built");}catch(Throwable e){StartupTrace.crash(this,e);showStartupFallback(e);}if(Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)new Handler(Looper.getMainLooper()).postDelayed(this::promptFullScreenAdhanPermission,650);try{UpdateChecker.checkOnStart(this);}catch(Throwable e){StartupTrace.crash(this,e);}}
+// The launch path used to build the whole screen, arm every alarm and start Firebase
+// before the first frame was drawn. On the first launch after an install that work runs
+// without compiled code and a cold disk, so the system splash stayed up long enough to
+// look like a hang. Now onCreate draws a live screen and returns, and the work follows
+// the first frame: the screen on the next loop turn, everything else on a worker thread.
+showBootScreen();
+new Handler(Looper.getMainLooper()).post(this::startupAfterFirstFrame);}
+
+void showBootScreen(){
+LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setGravity(Gravity.CENTER);
+box.setBackgroundColor(AppThemeColors.bg(this));box.setPadding(dp(24),dp(24),dp(24),dp(24));
+box.addView(label("نداء",24,Color.rgb(8,48,40),true));
+box.addView(label("صلاة وذكر وقرآن",13,Color.rgb(120,135,125),false));
+bootStatus=label("جارٍ التحميل…",15,Color.rgb(65,80,70),false);
+box.addView(bootStatus);
+try{setContentView(box);}catch(Throwable ignored){}
+}
+
+void startupAfterFirstFrame(){
+if(StartupTrace.status()==null)StartupTrace.bindStatus(bootStatus);
+try{AppThemeColors.apply(this);}catch(Throwable e){StartupTrace.crash(this,e);}
+StartupTrace.step(this,"theme ok");
+new Thread(()->{
+try{ReminderReceiver.ensureDefaultDailyReminders(this);StartupTrace.step(this,"reminders ok");}catch(Throwable e){StartupTrace.crash(this,e);}
+try{RemoteAudioAssets.watchConnectivity(this);StartupTrace.step(this,"audio sync ok");}catch(Throwable e){StartupTrace.crash(this,e);}
+},"zad-startup").start();
+new Handler(Looper.getMainLooper()).postDelayed(()->{
+StartupTrace.step(this,"building home screen");
+try{build();screenBuilt=true;StartupTrace.step(this,"home screen built");}
+catch(Throwable e){StartupTrace.crash(this,e);showStartupFallback(e);screenBuilt=true;}
+afterScreenDrawn();
+},60);
+new Handler(Looper.getMainLooper()).postDelayed(this::startupWatchdog,6000);
+}
+
+void afterScreenDrawn(){
+try{UpdateChecker.checkOnStart(this);}catch(Throwable e){StartupTrace.crash(this,e);}
+try{
+if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2401);
+else new Handler(Looper.getMainLooper()).postDelayed(this::promptFullScreenAdhanPermission,1200);
+}catch(Throwable e){StartupTrace.crash(this,e);}
+}
+
+void startupWatchdog(){
+if(screenBuilt)return;
+if(bootStatus==null)return;
+bootStatus.setText("التطبيق ما زال يجهّز الشاشة.\nآخر خطوة: "+StartupTrace.currentStep()+"\n\nإن طال الانتظار فأغلقه وافتحه مرة أخرى، وسيعمل.");
+}
+
 void promptFullScreenAdhanPermission(){
 if(Build.VERSION.SDK_INT<34)return;
 android.app.NotificationManager manager=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
@@ -64,6 +110,15 @@ boolean show=p.getBoolean("adhan_active",false);long now=System.currentTimeMilli
 for(String prayer:prayers){int h=p.getInt("native_time_hour_"+prayer,-1);if(h<0)continue;Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,h);c.set(Calendar.MINUTE,p.getInt("native_time_minute_"+prayer,0));c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);long delta=now-c.getTimeInMillis();if(delta>=0&&delta<15L*60L*1000L)show=true;}
 if(show)prayerHero.setBackgroundResource(R.drawable.azhar_mosque_bg);else prayerHero.setBackground(shape(AppThemeColors.primary(this),20));
 }
-@Override protected void onResume(){super.onResume();if(times[0]!=null)refreshTimes();visualHandler.removeCallbacks(visualTicker);visualHandler.post(visualTicker);android.content.SharedPreferences p=getSharedPreferences("zad_reminders",MODE_PRIVATE);for(String prayer:prayers){int h=p.getInt("native_time_hour_"+prayer,-1);if(h>=0&&p.getBoolean("prayer_enabled_"+prayer,true)){Calendar next=Calendar.getInstance();next.set(Calendar.HOUR_OF_DAY,h);next.set(Calendar.MINUTE,p.getInt("native_time_minute_"+prayer,0));next.set(Calendar.SECOND,0);next.set(Calendar.MILLISECOND,0);if(next.getTimeInMillis()<=System.currentTimeMillis())next.add(Calendar.DAY_OF_YEAR,1);ReminderReceiver.schedulePrayer(this,prayer,next.getTimeInMillis());} } RamadanReminderReceiver.scheduleAll(this); }
+@Override protected void onResume(){super.onResume();if(times[0]!=null)refreshTimes();visualHandler.removeCallbacks(visualTicker);visualHandler.post(visualTicker);armAlarmsInBackground();}
+void armAlarmsInBackground(){
+new Thread(()->{
+try{
+android.content.SharedPreferences p=getSharedPreferences("zad_reminders",MODE_PRIVATE);
+for(String prayer:prayers){int h=p.getInt("native_time_hour_"+prayer,-1);if(h>=0&&p.getBoolean("prayer_enabled_"+prayer,true)){Calendar next=Calendar.getInstance();next.set(Calendar.HOUR_OF_DAY,h);next.set(Calendar.MINUTE,p.getInt("native_time_minute_"+prayer,0));next.set(Calendar.SECOND,0);next.set(Calendar.MILLISECOND,0);if(next.getTimeInMillis()<=System.currentTimeMillis())next.add(Calendar.DAY_OF_YEAR,1);ReminderReceiver.schedulePrayer(this,prayer,next.getTimeInMillis());}}
+RamadanReminderReceiver.scheduleAll(this);
+}catch(Throwable e){StartupTrace.crash(this,e);}
+},"zad-alarms").start();
+}
 @Override protected void onPause(){visualHandler.removeCallbacks(visualTicker);super.onPause();}
 }
