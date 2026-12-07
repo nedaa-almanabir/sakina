@@ -90,12 +90,65 @@ public class PrayerDashboardActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);prefs=getSharedPreferences("zad_reminders",MODE_PRIVATE);green=AppThemeColors.primary(this);AppThemeColors.apply(this);
         build();handler.post(ticker);
+        // Times are computed on the phone first. The network is only a refresh, never the
+        // source of truth: a dead connection or a day rollover must not leave him with no
+        // times and no adhan.
+        boolean computed = computeLocally();
+        if (computed) { refreshTracker(); refreshCountdowns(); }
         String today=todayInCityZone();
         boolean missing=false;for(String prayer:PRAYERS)if(prefs.getInt("native_time_hour_"+prayer,-1)<0)missing=true;
         int currentOffset=cityTimeZone().getOffset(System.currentTimeMillis())/60000;
         boolean timezoneOffsetChanged=currentOffset!=prefs.getInt("native_times_utc_offset",Integer.MIN_VALUE);
-        if(missing||timezoneOffsetChanged||!today.equals(prefs.getString("native_times_date","")))updateButton.post(()->fetchTimes(updateButton));
+        if(!computed&&(missing||timezoneOffsetChanged||!today.equals(prefs.getString("native_times_date",""))))updateButton.post(()->fetchTimes(updateButton));
     }
+    /**
+     * Computes today's five times from the selected city's coordinates and stores them
+     * exactly where the rest of the app already reads them, so the alarms, the widget and
+     * the home screen all follow without knowing anything changed.
+     */
+    private boolean computeLocally(){
+        try{
+            String city=prefs.getString("native_prayer_city","Cairo");
+            double[] point=CityCoordinates.forCity(city);
+            if(point==null)return false;
+            String zoneId=CityCoordinates.zoneFor(city,cityTimeZone().getID());
+            TimeZone zone=TimeZone.getTimeZone(zoneId);
+            int method=5;
+            try{method=Integer.parseInt(prefs.getString("native_prayer_method","5"));}catch(Exception ignored){}
+            boolean hanafi=prefs.getBoolean("native_prayer_hanafi",false);
+            Calendar today=Calendar.getInstance(zone);
+            PrayerTimesCalculator.Times times=PrayerTimesCalculator.compute(today,point[0],point[1],zone,method,hanafi);
+            int[] computed={times.fajr,times.dhuhr,times.asr,times.maghrib,times.isha};
+            int[] sunrise={times.sunrise};
+            android.content.SharedPreferences.Editor editor=prefs.edit();
+            for(int i=0;i<PRAYERS.length;i++){
+                int minutes=computed[i];
+                if(minutes<0)return false;
+                minutes+=prefs.getInt("native_offset_"+PRAYERS[i],0);
+                minutes=((minutes%1440)+1440)%1440;
+                editor.putInt("native_time_hour_"+PRAYERS[i],minutes/60).putInt("native_time_minute_"+PRAYERS[i],minutes%60);
+            }
+            if(sunrise[0]>=0)editor.putInt("native_sunrise_hour",sunrise[0]/60).putInt("native_sunrise_minute",sunrise[0]%60);
+            editor.putString("native_city_timezone",zoneId)
+                  .putString("native_times_date",new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date()))
+                  .putInt("native_times_utc_offset",zone.getOffset(System.currentTimeMillis())/60000)
+                  .putBoolean("native_times_local",true).apply();
+            for(int i=0;i<PRAYERS.length;i++){
+                if(!prefs.getBoolean("prayer_enabled_"+PRAYERS[i],true))continue;
+                Calendar at=Calendar.getInstance(zone);
+                at.set(Calendar.HOUR_OF_DAY,prefs.getInt("native_time_hour_"+PRAYERS[i],-1));
+                at.set(Calendar.MINUTE,prefs.getInt("native_time_minute_"+PRAYERS[i],0));
+                at.set(Calendar.SECOND,0);at.set(Calendar.MILLISECOND,0);
+                if(at.getTimeInMillis()<=System.currentTimeMillis())at.add(Calendar.DAY_OF_YEAR,1);
+                ReminderReceiver.schedulePrayer(this,PRAYERS[i],at.getTimeInMillis());
+            }
+            RamadanReminderReceiver.scheduleAll(this);
+            return true;
+        }catch(Exception error){
+            return false;
+        }
+    }
+
     private TimeZone cityTimeZone(){String id=prefs.getString("native_city_timezone","");if(id.isEmpty()&&"Egypt".equals(prefs.getString("native_country","Egypt")))id="Africa/Cairo";if(id.isEmpty())id=TimeZone.getDefault().getID();return TimeZone.getTimeZone(id);}
     private String todayInCityZone(){SimpleDateFormat f=new SimpleDateFormat("yyyyMMdd",Locale.US);f.setTimeZone(cityTimeZone());return f.format(new Date());}
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -134,6 +187,22 @@ public class PrayerDashboardActivity extends Activity {
                 if(egypt)egyptGovernorateSpinner.setSelection(0);else cityInput.setText(DEFAULT_CITIES[pos]);
             }
         }});
+        // Per-prayer adjustment: the mosque down the street may be a minute or two off, and
+        // he should be able to match it without waiting for anyone.
+        TextView adjustTitle=label("تعديل دقائق كل صلاة",16,AppThemeColors.text(this),true);
+        adjustTitle.setPadding(0,dp(18),0,dp(4));root.addView(adjustTitle,full());
+        TextView adjustHint=label("التعديل يُحفظ ويُطبَّق على الوقت المحسوب في الهاتف وعلى المنبه.",11,AppThemeColors.muted(this),false);
+        root.addView(adjustHint,full());
+        for(String prayer:PRAYERS){
+            LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView name=label(prayer,15,AppThemeColors.text(this),true);row.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
+            Button minus=new Button(this);minus.setText("−");row.addView(minus,new LinearLayout.LayoutParams(dp(52),dp(42)));
+            TextView value=label(offsetText(prayer),14,AppThemeColors.text(this),true);value.setGravity(android.view.Gravity.CENTER);row.addView(value,new LinearLayout.LayoutParams(dp(64),-2));
+            Button plus=new Button(this);plus.setText("+");row.addView(plus,new LinearLayout.LayoutParams(dp(52),dp(42)));
+            minus.setOnClickListener(v->{shiftOffset(prayer,-1);value.setText(offsetText(prayer));computeLocally();refreshTracker();refreshCountdowns();});
+            plus.setOnClickListener(v->{shiftOffset(prayer,1);value.setText(offsetText(prayer));computeLocally();refreshTracker();refreshCountdowns();});
+            root.addView(row,full());
+        }
         updateButton=new Button(this);updateButton.setText("تحديث مواقيت الصلاة");root.addView(updateButton,full());
         result=label("اختر الدولة والمدينة ثم حدّث المواقيت.",12,AppThemeColors.muted(this),false);root.addView(result,full());updateButton.setOnClickListener(v->fetchTimes(updateButton));
 
@@ -183,6 +252,17 @@ public class PrayerDashboardActivity extends Activity {
         CheckBox cb=trackerChecks[index];if(cb==null)return;final String prayer=PRAYERS[index];
         cb.setOnCheckedChangeListener((button,checked)->{prefs.edit().putBoolean(trackerKey(prayer),checked).apply();refreshTrackerCount();});
     }
+    private String offsetText(String prayer){
+        int offset=prefs.getInt("native_offset_"+prayer,0);
+        return offset==0?"0":(offset>0?"+"+offset:String.valueOf(offset));
+    }
+
+    private void shiftOffset(String prayer,int delta){
+        int offset=prefs.getInt("native_offset_"+prayer,0)+delta;
+        offset=Math.max(-30,Math.min(30,offset));
+        prefs.edit().putInt("native_offset_"+prayer,offset).apply();
+    }
+
     private void refreshTrackerCount(){
         int done=0;for(String prayer:PRAYERS)if(prefs.getBoolean(trackerKey(prayer),false))done++;
         if(trackerCount!=null)trackerCount.setText("أنجزت "+done+" من 5 صلوات اليوم");
