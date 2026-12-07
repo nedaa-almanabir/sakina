@@ -1,5 +1,5 @@
 name: Build Zad Almoslem Android
-# Rebuild trigger: validate RemoteViews-compatible tasbeeh widget loading fix.
+# Rebuild trigger: release-signed 3.3.24 build with the app signing key in repo secrets.
 
 on:
   workflow_dispatch:
