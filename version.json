@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "3.3.24",
+  "versionCode": 37,
+  "versionName": "3.3.25",
   "apkUrl": "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk",
   "downloadPage": "https://nedaa-almanabir.github.io/sakina/",
-  "notes": "التطبيق أصبح باسم «نداء – صلاة وذكر وقرآن»، مع أذان يعمل بدون إنترنت وتنبيه عند توفر إصدار جديد."
+  "notes": "أيقونة جديدة باسم «نداء»، وأذان يعمل بدون إنترنت، وتنبيه عند توفر إصدار جديد."
 }
