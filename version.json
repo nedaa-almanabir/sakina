@@ -1,7 +1,7 @@
 {
-  "versionCode": 39,
-  "versionName": "3.3.27",
+  "versionCode": 41,
+  "versionName": "3.3.29",
   "apkUrl": "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk",
   "downloadPage": "https://nedaa-almanabir.github.io/sakina/",
-  "notes": "تشغيل الصوت في الخلفية مع أزرار التحكم في الإشعار وشاشة القفل، وإصلاح انقطاع الصوت في صفحة القراءة."
+  "notes": "تشغيل الصوت في الخلفية بعد إصلاح إيقاف الصوت المؤقت، مع أزرار التحكم في الإشعار وشاشة القفل."
 }
