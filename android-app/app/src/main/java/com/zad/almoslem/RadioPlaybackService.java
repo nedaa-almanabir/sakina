@@ -48,6 +48,8 @@ public class RadioPlaybackService extends MediaSessionService {
     private boolean pausedForAdhan;
     private boolean adhanPauseRequested;
     private boolean resumeAfterAdhan;
+    private boolean focusHeld;
+    private long lastFocusRequestAt;
     private long positionBeforeAdhan;
     private static final String CHANNEL="zad_radio_playback";
     private static final int NOTIFICATION=7410;
@@ -161,9 +163,11 @@ public class RadioPlaybackService extends MediaSessionService {
             return player == null ? START_NOT_STICKY : START_STICKY;
         }
         createChannel();
-        Notification n=buildPlaybackNotification("نداء","جارٍ تجهيز الصوت");
-        if(Build.VERSION.SDK_INT>=29) startForeground(NOTIFICATION,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        else startForeground(NOTIFICATION,n);
+        // Media3 owns the foreground claim for a MediaSessionService: isPlaybackOngoing()
+        // reads Media3's own "started in foreground" flag, not the player. Asking Media3
+        // to post the notification is what actually keeps the service alive.
+        requestForeground();
+        startPlaybackWatchdog();
         String url=intent==null?null:intent.getStringExtra("url");
         String kind=intent==null?"radio":intent.getStringExtra("kind");
         boolean allowedRadio="https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8".equals(url) ||
@@ -525,6 +529,8 @@ public class RadioPlaybackService extends MediaSessionService {
                 resumeAfterAdhan = true;
                 pausedForAdhan = true;
                 player.pause();
+                requestForeground();
+                android.util.Log.i("ZadAlmoslem", "Playback is waiting for the adhan to finish");
             } else {
                 resumeOnAudioFocusGain = true;
                 if (requestAudioFocus()) {
@@ -534,6 +540,7 @@ public class RadioPlaybackService extends MediaSessionService {
                 } else {
                     getSharedPreferences("zad_audio", MODE_PRIVATE).edit().putBoolean("waiting_for_audio_focus", true).apply();
                     player.pause();
+                    retryAudioFocus(5);
                 }
             }
             if ("radio".equals(getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", ""))) {
@@ -791,8 +798,61 @@ public class RadioPlaybackService extends MediaSessionService {
         @Override public boolean handleCustomCommand(MediaSession session, String action, Bundle extras) { return false; }
     }
 
+    private void requestForeground() {
+        try {
+            if (mediaSession != null) onUpdateNotification(mediaSession, true);
+        } catch (Exception error) {
+            android.util.Log.w("ZadAlmoslem", "Could not ask Media3 for the foreground notification", error);
+        }
+    }
+
+    private final Runnable watchdog = new Runnable() {
+        @Override public void run() {
+            try {
+                boolean wanted = player != null && (player.getPlayWhenReady() || resumeOnAudioFocusGain || (adhanPauseRequested && resumeAfterAdhan));
+                boolean userPaused = getSharedPreferences("zad_audio", MODE_PRIVATE).getBoolean("radio_paused", false);
+                if (player != null && !player.getPlayWhenReady() && !userPaused && !adhanPauseRequested) {
+                    android.util.Log.w("ZadAlmoslem", "Unexplained pause while the service is alive; resuming playback");
+                    if (requestAudioFocus()) player.play();
+                    requestForeground();
+                }
+                if (wanted && !isPlaybackOngoing()) {
+                    android.util.Log.i("ZadAlmoslem", "Playback wanted but service was not foreground; re-asserting it");
+                    requestForeground();
+                }
+            } catch (Exception error) {
+                android.util.Log.w("ZadAlmoslem", "Playback watchdog could not re-assert foreground", error);
+            }
+            playbackHandler.postDelayed(this, 4000);
+        }
+    };
+
+    private void startPlaybackWatchdog() {
+        playbackHandler.removeCallbacks(watchdog);
+        playbackHandler.postDelayed(watchdog, 2000);
+    }
+
+    private void retryAudioFocus(int attemptsLeft) {
+        playbackHandler.postDelayed(() -> {
+            if (player == null || adhanPauseRequested) return;
+            if (requestAudioFocus()) {
+                resumeOnAudioFocusGain = false;
+                getSharedPreferences("zad_audio", MODE_PRIVATE).edit().putBoolean("waiting_for_audio_focus", false).apply();
+                player.play();
+                requestForeground();
+                android.util.Log.i("ZadAlmoslem", "Audio focus granted on retry; playback resumed");
+            } else if (attemptsLeft > 1) {
+                retryAudioFocus(attemptsLeft - 1);
+            } else {
+                android.util.Log.w("ZadAlmoslem", "Audio focus still refused after retries");
+            }
+        }, 3000);
+    }
+
     private void handleAudioFocusChange(int focusChange) {
+        android.util.Log.i("ZadAlmoslem", "onAudioFocusChange: " + focusChange);
         if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+            focusHeld = true;
             if (player != null && resumeOnAudioFocusGain && !adhanPauseRequested) {
                 resumeOnAudioFocusGain = false;
                 getSharedPreferences("zad_audio", MODE_PRIVATE).edit().putBoolean("waiting_for_audio_focus", false).apply();
@@ -802,8 +862,13 @@ public class RadioPlaybackService extends MediaSessionService {
             return;
         }
         if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-            // Permanent loss: another app took the audio for good. Stop playing and do
-            // not come back on our own; the user decides when to resume.
+            focusHeld = false;
+            // A LOSS that lands right after our own request is the framework echoing our
+            // request back at us, not another app taking the audio. Ignore it.
+            if (android.os.SystemClock.elapsedRealtime() - lastFocusRequestAt < 1500) {
+                android.util.Log.i("ZadAlmoslem", "Ignoring self-inflicted audio focus loss");
+                return;
+            }
             resumeOnAudioFocusGain = false;
             if (player != null && player.getPlayWhenReady()) {
                 player.pause();
@@ -814,6 +879,7 @@ public class RadioPlaybackService extends MediaSessionService {
         }
         if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
                 focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            focusHeld = false;
             if (player != null && player.getPlayWhenReady()) {
                 if (!adhanPauseRequested) resumeOnAudioFocusGain = true;
                 getSharedPreferences("zad_audio", MODE_PRIVATE).edit().putBoolean("waiting_for_audio_focus", !adhanPauseRequested && resumeOnAudioFocusGain).apply();
@@ -826,6 +892,10 @@ public class RadioPlaybackService extends MediaSessionService {
     private boolean requestAudioFocus() {
         if (audioManager == null) audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (audioManager == null) return false;
+        // Asking again while we already hold focus makes the framework deliver a LOSS to our
+        // own listener, which paused the player and never resumed it. One request, one hold.
+        if (focusHeld) return true;
+        lastFocusRequestAt = android.os.SystemClock.elapsedRealtime();
         if (Build.VERSION.SDK_INT >= 26) {
             if (audioFocusRequest == null) {
                 android.media.AudioAttributes attributes = new AudioAttributes.Builder()
@@ -840,11 +910,18 @@ public class RadioPlaybackService extends MediaSessionService {
                         .build();
             }
             int result = audioManager.requestAudioFocus(audioFocusRequest);
-            return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            android.util.Log.i("ZadAlmoslem", "requestAudioFocus -> " + result);
+            // DELAYED means focus was granted but we must wait for the GAIN callback; that is
+            // not a refusal and must not leave the player paused.
+            if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { focusHeld = true; return true; }
+            if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) { focusHeld = true; return true; }
+            return false;
         }
         int result = audioManager.requestAudioFocus(audioFocusListener,
                 AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-        return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        android.util.Log.i("ZadAlmoslem", "requestAudioFocus (legacy) -> " + result);
+        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { focusHeld = true; return true; }
+        return false;
     }
 
     private void abandonAudioFocus() {
@@ -855,6 +932,7 @@ public class RadioPlaybackService extends MediaSessionService {
             else
                 audioManager.abandonAudioFocus(audioFocusListener);
         } catch (Exception ignored) {}
+        focusHeld = false;
         resumeOnAudioFocusGain = false;
     }
 
