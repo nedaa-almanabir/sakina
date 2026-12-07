@@ -37,6 +37,7 @@ public class AdhanPlaybackService extends Service {
     private volatile boolean audioDownloadInProgress;
     private volatile String downloadInProgressVoice;
     private String activePrayer;
+    private volatile int stopAfterSeconds = 0;
     public static volatile long uiPositionMs = 0L;
     public static volatile long uiDurationMs = 0L;
     public static volatile String uiVoiceKey = "";
@@ -50,6 +51,14 @@ public class AdhanPlaybackService extends Service {
                     uiPositionMs = Math.max(0L, current.getCurrentPosition());
                     long duration = current.getDuration();
                     uiDurationMs = duration > 0L && duration < Long.MAX_VALUE ? duration : 0L;
+                    int limit = stopAfterSeconds;
+                    if (limit > 0 && uiPositionMs >= limit * 1000L) {
+                        // "Short adhan": stop after the chosen number of seconds instead of
+                        // playing the whole recording.
+                        stopAfterSeconds = 0;
+                        stopPlayback();
+                        return;
+                    }
                 } catch (Exception ignored) {}
                 uiProgressHandler.postDelayed(this, 100L);
             }
@@ -85,6 +94,7 @@ public class AdhanPlaybackService extends Service {
             return START_NOT_STICKY;
         }
         playDuaAfterCompletion = intent != null && intent.getBooleanExtra("play_dua_after", false);
+        stopAfterSeconds = intent == null ? 0 : Math.max(0, Math.min(120, intent.getIntExtra("max_seconds", 0)));
         String selectedVoice = intent == null ? "basit" : intent.getStringExtra("voice");
         activePrayer = prayer;
         uiPositionMs = 0L;

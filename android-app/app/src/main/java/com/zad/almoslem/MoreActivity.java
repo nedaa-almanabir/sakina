@@ -28,6 +28,7 @@ TextView title=label("المزيد من خدمات نداء",23,AppThemeColors.t
 title.setOnLongClickListener(v->{startActivity(new Intent(this,AdminActivity.class));return true;});
 section(root,"🕌 الصلاة والأذان");
 add(root,"مواقيت الصلاة","عرض المواقيت وتحديثها واختيار المدينة",PrayerDashboardActivity.class);
+add(root,"الأذان والتنبيهات لكل صلاة","لكل صلاة: أذان كامل، أذان قصير، صامت، أو بلا تنبيه، مع تذكير الإقامة وعدد دقائقها",AdhanSettingsActivity.class);
 add(root,"إعدادات الأذان","اختيار صوت كل صلاة والتحكم في مستوى الصوت والتنزيل",MainActivity.class);
 add(root,"خلفيات شاشة الأذان","اختر صورة تظهر على الشاشة كاملة عند دخول وقت الصلاة",AdhanWallpaperSettingsActivity.class);
 add(root,"التنبيهات اليومية","إدارة التذكيرات والأذكار والتنبيهات",DailyReminderSettingsActivity.class);

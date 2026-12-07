@@ -23,6 +23,7 @@
         <activity android:name=".RuqyahActivity" android:exported="false" />
         <activity android:name=".MoreActivity" android:exported="false" />
         <activity android:name=".AlarmHealthActivity" android:exported="false" />
+        <activity android:name=".AdhanSettingsActivity" android:exported="false" />
         <activity android:name=".AdminActivity" android:exported="false" android:excludeFromRecents="true" />
         <activity android:name=".LanguageSettingsActivity" android:exported="false" />
         <activity android:name=".KhutbahLibraryActivity" android:exported="false" />
@@ -49,6 +50,10 @@
         <receiver android:name=".TasbeehWidget" android:label="سبحة نداء" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="com.zad.almoslem.TASBEEH_WIDGET_INCREMENT" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasbeeh_widget_info" />
+        </receiver>
+        <receiver android:name=".PrayerWidget" android:label="مواقيت الصلاة" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info" />
         </receiver>
         <receiver android:name=".QuranHomeWidget" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

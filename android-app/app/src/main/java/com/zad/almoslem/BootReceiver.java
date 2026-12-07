@@ -37,5 +37,6 @@ public class BootReceiver extends BroadcastReceiver {
                 if(at>now) ReminderReceiver.schedulePrayer(context,name,at);
             }
         }
+        PrayerWidget.refreshAll(context);
     }
 }

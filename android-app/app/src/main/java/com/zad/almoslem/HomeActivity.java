@@ -88,9 +88,10 @@ for(int i=0;i<prayers.length;i++){LinearLayout cell=new LinearLayout(this);cell.
 android.content.SharedPreferences timePrefs=getSharedPreferences("zad_reminders",MODE_PRIVATE);
 RadioGroup timeFormat=new RadioGroup(this);timeFormat.setOrientation(RadioGroup.HORIZONTAL);timeFormat.setGravity(Gravity.CENTER);RadioButton h24=new RadioButton(this);h24.setText("24 ساعة");h24.setId(View.generateViewId());RadioButton h12=new RadioButton(this);h12.setText("12 ساعة");h12.setId(View.generateViewId());timeFormat.addView(h24);timeFormat.addView(h12);timeFormat.check(timePrefs.getBoolean("prayer_time_format_24",true)?h24.getId():h12.getId());timeFormat.setOnCheckedChangeListener((g,id)->{timePrefs.edit().putBoolean("prayer_time_format_24",id==h24.getId()).apply();refreshTimes();});root.addView(timeFormat,new LinearLayout.LayoutParams(-1,-2));
 Button details=new Button(this);details.setText("عرض مواقيت الصلاة بالتفصيل");details.setOnClickListener(v->open(PrayerDashboardActivity.class));root.addView(details,new LinearLayout.LayoutParams(-1,-2));
+Button adhanSettings=new Button(this);adhanSettings.setText("الأذان والتنبيهات لكل صلاة");adhanSettings.setOnClickListener(v->open(AdhanSettingsActivity.class));root.addView(adhanSettings,new LinearLayout.LayoutParams(-1,-2));
 TextView quick=label("تصفّح عبادتك",18,AppThemeColors.text(this),true);quick.setGravity(Gravity.RIGHT);quick.setPadding(0,dp(14),0,dp(5));root.addView(quick);
 addShortcut(root,"📖 المصحف الشريف",MushafPageActivity.class);addShortcut(root,"🎧 استماع القرآن الكريم",QuranListeningActivity.class);addShortcut(root,"📻 إذاعة القرآن الكريم",RadioActivity.class);addShortcut(root,"۞ السبحة الإلكترونية",TasbeehActivity.class);
-setContentView(AppTabs.wrap(this,scroll,"home"));refreshTimes();}
+setContentView(AppTabs.wrap(this,scroll,"home"));refreshTimes();PrayerWidget.refreshAll(this);}
 void addShortcut(LinearLayout root,String title,Class<?> c){
 LinearLayout card=new LinearLayout(this);card.setOrientation(0);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(15),dp(12),dp(15),dp(12));
 GradientDrawable bg=shape(AppThemeColors.surface(this),16);bg.setStroke(dp(1),Color.rgb(218,205,173));card.setBackground(bg);
