@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سكينة – أذان وصلاة وقرآن</title>
+<meta name="description" content="تحميل تطبيق سكينة لأجهزة أندرويد: مواقيت الصلاة والأذان والقرآن الكريم.">
+<meta name="theme-color" content="#0c3b32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c3b32'/%3E%3Cpath d='M32 14c-7 6-11 12-11 19 0 8 5 14 11 17 6-3 11-9 11-17 0-7-4-13-11-19z' fill='%23c9a45c'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --green:#0c3b32;
+    --green-deep:#082a24;
+    --gold:#c9a45c;
+    --gold-light:#e2c98f;
+    --cream:#f7f4ec;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Naskh Arabic","Amiri","Segoe UI",Tahoma,"Traditional Arabic",Arial,sans-serif;
+    background:
+      radial-gradient(circle at 50% -10%, #145246 0%, transparent 60%),
+      linear-gradient(180deg, var(--green) 0%, var(--green-deep) 100%);
+    color:var(--cream);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    width:100%;
+    max-width:520px;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(201,164,92,.35);
+    border-radius:22px;
+    padding:40px 28px 34px;
+    text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.28);
+  }
+  .icon{
+    width:88px;height:88px;
+    margin:0 auto 22px;
+    border-radius:22px;
+    background:linear-gradient(160deg, var(--gold-light), var(--gold));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 10px 24px rgba(201,164,92,.22);
+  }
+  .icon svg{width:48px;height:48px;display:block}
+  h1{
+    font-size:clamp(24px,6vw,32px);
+    font-weight:700;
+    letter-spacing:.2px;
+    color:#fff;
+    margin-bottom:12px;
+  }
+  .desc{
+    font-size:clamp(16px,4.4vw,19px);
+    line-height:1.8;
+    color:rgba(247,244,236,.85);
+    margin-bottom:26px;
+  }
+  .version{
+    display:inline-block;
+    font-size:14px;
+    color:var(--gold-light);
+    border:1px solid rgba(201,164,92,.4);
+    border-radius:999px;
+    padding:4px 16px;
+    margin-bottom:28px;
+  }
+  .btn{
+    display:block;
+    width:100%;
+    padding:18px 20px;
+    font-family:inherit;
+    font-size:21px;
+    font-weight:700;
+    color:var(--green-deep);
+    background:linear-gradient(180deg, var(--gold-light), var(--gold));
+    border:none;
+    border-radius:14px;
+    text-decoration:none;
+    transition:transform .15s ease, box-shadow .15s ease;
+    box-shadow:0 10px 26px rgba(201,164,92,.28);
+  }
+  .btn:hover,.btn:focus{transform:translateY(-1px);box-shadow:0 14px 30px rgba(201,164,92,.36)}
+  .btn:active{transform:translateY(0)}
+  .platform{
+    margin-top:18px;
+    font-size:15px;
+    color:rgba(247,244,236,.7);
+  }
+  .divider{
+    height:1px;
+    background:linear-gradient(90deg,transparent,rgba(201,164,92,.45),transparent);
+    margin:28px 0 20px;
+  }
+  .footer{font-size:13px;color:rgba(247,244,236,.5)}
+  @media (max-width:420px){
+    .card{padding:32px 20px 28px}
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="icon" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M32 8c-8 7-13 14-13 22 0 9 6 16 13 20 7-4 13-11 13-20 0-8-5-15-13-22z" fill="#0c3b32"/>
+      <circle cx="32" cy="30" r="4.5" fill="#f7f4ec"/>
+    </svg>
+  </div>
+
+  <h1>سكينة – أذان وصلاة وقرآن</h1>
+  <p class="desc">مواقيت الصلاة والأذان والقرآن الكريم في تطبيق واحد.</p>
+  <p class="version">الإصدار 3.3.21</p>
+
+  <a class="btn" href="zad-almoslem.apk" download="zad-almoslem.apk">تحميل التطبيق</a>
+  <p class="platform">التطبيق لأجهزة أندرويد</p>
+
+  <div class="divider"></div>
+  <p class="footer">سكينة – تطبيق الأذان والصلاة والقرآن</p>
+</main>
+</body>
+</html>
