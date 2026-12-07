@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- The redirect is in the HTML itself, so the download still happens with JavaScript
      off or when the counter is unreachable. Nothing about counting may block a download. -->
-<meta http-equiv="refresh" content="0;url=zad-almoslem.apk">
+<meta http-equiv="refresh" content="2;url=zad-almoslem.apk">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>جارٍ تحميل نداء…</title>
 <script data-goatcounter="https://nedaa-almanabir.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -24,14 +24,25 @@
 <script>
 (function(){
   // One hit on a fixed path, so the panel can read /counter/download-nidaa.json.
-  try {
-    if (window.goatcounter && window.goatcounter.count) {
-      window.goatcounter.count({path: "download-nidaa", title: "تحميل نداء", event: true});
-    }
-  } catch (error) {}
-  // Redirect regardless of what the counter did.
-  var go = function(){ try { window.location.replace("zad-almoslem.apk"); } catch (error) { window.location.href = "zad-almoslem.apk"; } };
-  if (document.readyState === "complete") setTimeout(go, 120); else window.addEventListener("load", function(){ setTimeout(go, 120); });
+  // The redirect waits for the counter script to be ready, then fires a quarter second later,
+  // and never waits more than 1.5s. The 2s meta refresh above is the backstop when JavaScript
+  // is off or the counter is unreachable, so counting can never block a download.
+  var done = false;
+  function go(){
+    if (done) return;
+    done = true;
+    try { window.location.replace("zad-almoslem.apk"); } catch (error) { window.location.href = "zad-almoslem.apk"; }
+  }
+  function hit(){
+    try { window.goatcounter.count({path: "download-nidaa", title: "تحميل نداء", event: true}); } catch (error) {}
+    setTimeout(go, 250);
+  }
+  var t0 = Date.now();
+  (function wait(){
+    if (window.goatcounter && window.goatcounter.count) return hit();
+    if (Date.now() - t0 > 1500) return go();
+    setTimeout(wait, 80);
+  })();
 })();
 </script>
 </body>
