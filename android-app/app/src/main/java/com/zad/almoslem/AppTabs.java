@@ -209,7 +209,7 @@ public final class AppTabs {
         item.setOnClickListener(v->{
             if("website".equals(key)){
                 try{
-                    Intent browser=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://zad-almoslem.github.io/"));
+                    Intent browser=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://nedaa-almanabir.github.io/sakina/"));
                     a.startActivity(browser);
                 }catch(Exception e){
                     android.widget.Toast.makeText(a,"تعذر فتح الموقع في المتصفح",android.widget.Toast.LENGTH_SHORT).show();
