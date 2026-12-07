@@ -18,7 +18,7 @@ on:
       - 'admin.html'
       - 'content-admin.html'
       - 'firestore.rules'
-    branches: [main, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
+    branches: [main, source-3.3.24, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
 
 jobs:
   build:
