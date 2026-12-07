@@ -1,0 +1,67 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.BIND_QUICK_SETTINGS_TILE" />
+    <application android:allowBackup="true" android:label="@string/app_name" android:icon="@drawable/ic_launcher_sakina" android:roundIcon="@drawable/ic_launcher_sakina" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config" android:theme="@style/AppTheme">
+        <activity android:name=".RamadanActivity" android:exported="false" />
+        <activity android:name=".DuaActivity" android:exported="false" />
+        <activity android:name=".CustomTabActivity" android:exported="false" />
+        <activity android:name=".HomeActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+        <activity android:name=".TasbeehActivity" android:exported="false" />
+        <activity android:name=".QuranListeningActivity" android:exported="false" />
+        <activity android:name=".RuqyahActivity" android:exported="false" />
+        <activity android:name=".MoreActivity" android:exported="false" />
+        <activity android:name=".LanguageSettingsActivity" android:exported="false" />
+        <activity android:name=".KhutbahLibraryActivity" android:exported="false" />
+        <activity android:name=".FaithReflectionsActivity" android:exported="false" />
+        <activity android:name=".AdhanWallpaperSettingsActivity" android:exported="false" />
+        <activity android:name=".AdhanFullScreenActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:excludeFromRecents="true" android:screenOrientation="portrait" />
+        <activity android:name=".QiblaActivity" android:exported="false" />
+        <activity android:name=".QuranTextActivity" android:exported="false" />
+        <activity android:name=".PrayerDashboardActivity" android:exported="false" />
+        <activity android:name=".MushafPageActivity" android:exported="false" />
+        <activity android:name=".RadioActivity" android:exported="false" />
+        <activity android:name=".NowPlayingActivity" android:exported="false" />
+        <activity android:name=".BookLibraryActivity" android:exported="false" />
+        <activity android:name=".CalendarActivity" android:exported="false" />
+        <activity android:name=".AudioLibraryActivity" android:exported="false" />
+        <activity android:name=".KidsCornerActivity" android:exported="false" />
+        <activity android:name=".AzkarActivity" android:exported="false" />
+        <activity android:name=".FridayWirdActivity" android:exported="false" />
+        <activity android:name=".FaithLibraryActivity" android:exported="false" />
+        <activity android:name=".DailyWirdActivity" android:exported="false" />
+        <activity android:name=".DailyReminderSettingsActivity" android:exported="false" />
+        <activity android:name=".MainActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service android:name=".RadioTileService" android:label="إذاعة القرآن" android:icon="@drawable/ic_launcher_round" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+        <receiver android:name=".TasbeehWidget" android:label="سبحة نداء" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="com.zad.almoslem.TASBEEH_WIDGET_INCREMENT" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tasbeeh_widget_info" />
+        </receiver>
+        <receiver android:name=".QuranHomeWidget" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <intent-filter><action android:name="com.zad.almoslem.WIDGET_QURAN_TOGGLE" /><action android:name="com.zad.almoslem.WIDGET_QURAN_NEXT" /><action android:name="com.zad.almoslem.WIDGET_QURAN_PREVIOUS" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quran_widget_info" />
+        </receiver>
+        <service android:name=".QuranTileService" android:label="استماع القرآن" android:icon="@drawable/ic_launcher_round" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+        <service android:name=".RadioPlaybackService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".AdhanPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".ReminderAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".RamadanAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".RamadanReminderReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".ReminderReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>
