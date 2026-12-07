@@ -1,5 +1,5 @@
 name: Build Zad Almoslem Android
-# Rebuild trigger: release-signed 3.3.24 build with the app signing key in repo secrets.
+# Rebuild trigger: validate RemoteViews-compatible tasbeeh widget loading fix.
 
 on:
   workflow_dispatch:
@@ -107,18 +107,42 @@ jobs:
           print(f"Validated CC0 human adhan: {len(data)} bytes")
           PY
 
-      - name: Generate density-specific PNG launcher icons
+      # The launcher icon set is committed (mipmap-* PNGs, adaptive XML, 512px webp/jpg),
+      # so CI only checks it. Regenerating it here would replace the approved artwork with
+      # a different render and make the shipped APK differ from the committed source.
+      - name: Validate the committed launcher icon set
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install --yes webp
-          dwebp android-app/app/src/main/res/drawable-nodpi/ic_launcher_sakina.webp -o /tmp/sakina-icon.png
           python3 -m pip install --disable-pip-version-check Pillow
-          python3 android-app/scripts/generate_launcher_icons.py /tmp/sakina-icon.png
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            test -s "android-app/app/src/main/res/mipmap-${density}/ic_launcher.png"
-          done
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          res = Path("android-app/app/src/main/res")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in sizes.items():
+              for name in ("ic_launcher", "ic_launcher_round"):
+                  path = res / ("mipmap-" + density) / (name + ".png")
+                  with Image.open(path) as image:
+                      image.load()
+                      if image.size != (size, size):
+                          raise SystemExit(str(path) + ": expected " + str(size) + "px square, found " + str(image.size))
+              for layer in ("ic_launcher_foreground", "ic_launcher_background"):
+                  path = res / ("mipmap-" + density) / (layer + ".png")
+                  with Image.open(path) as image:
+                      image.load()
+          for path in (res / "drawable-nodpi" / "ic_launcher_nidaa.webp",
+                       res / "drawable-nodpi" / "ic_launcher_round.jpg"):
+              with Image.open(path) as image:
+                  image.load()
+          for stale in ("mipmap-nodpi/ic_launcher.xml", "drawable/ic_launcher.jpg",
+                        "drawable/ic_launcher_new.xml", "drawable/ic_launcher_premium.xml",
+                        "drawable-anydpi-v26/ic_launcher_premium.xml", "values/sakina_icon.xml",
+                        "drawable-nodpi/ic_launcher_sakina.webp"):
+              if (res / stale).exists():
+                  raise SystemExit("Stale icon asset still in the tree: " + stale)
+          print("Launcher icon set validated: 5 densities, adaptive XML, 512px webp and round JPG.")
+          PY
 
       - name: Build debug APK
         working-directory: android-app

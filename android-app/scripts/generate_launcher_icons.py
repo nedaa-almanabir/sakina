@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate density-specific Android launcher PNGs from the approved Sakeena artwork."""
+"""Generate density-specific Android launcher PNGs from the approved Nidaa artwork."""
 from pathlib import Path
 import sys
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "app/src/main/res/drawable-nodpi/ic_launcher_sakina.webp"
+SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "app/src/main/res/drawable-nodpi/ic_launcher_nidaa.webp"
 if not SOURCE.is_file():
     raise SystemExit(f"Missing launcher artwork: {SOURCE}")
 
