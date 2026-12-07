@@ -1,0 +1,30 @@
+name: Fix file names
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename files to their final names
+        run: |
+          for f in *-zad-almoslem.apk; do
+            if [ -e "$f" ]; then git mv "$f" zad-almoslem.apk; fi
+          done
+          for f in *-index.html; do
+            if [ -e "$f" ]; then git mv "$f" index.html; fi
+          done
+          ls -la
+      - name: Commit and push
+        run: |
+          git config user.name "nedaa-almanabir"
+          git config user.email "tamer_elsadek@ymail.com"
+          rm -rf .github
+          git add -A
+          git commit -m "Name the download file zad-almoslem.apk" || echo "nothing to commit"
+          git push
