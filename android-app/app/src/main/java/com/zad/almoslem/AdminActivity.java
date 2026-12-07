@@ -128,6 +128,7 @@ public class AdminActivity extends Activity {
         state = label("لم يُنشر بعد.", 13, Color.rgb(120, 90, 20), false);
         state.setPadding(0, 0, 0, dp(10));
         box.addView(state, match());
+        addVisitorStats(box);
 
         titleField = field("عنوان الخطبة", false);
         topicField = field("الموضوع (مثال: خطبة الجمعة، المناسبات)", false);
@@ -250,6 +251,94 @@ public class AdminActivity extends Activity {
         return b;
     }
 
+    private TextView statToday, statWeek, statTotal, statStamp;
+    private Button statRefresh;
+
+    /**
+     * Visitor numbers from the site's own counter.
+     *
+     * GoatCounter answers a public JSON endpoint without any token:
+     * https://<site>.goatcounter.com/counter/TOTAL.json returns the running total, and the
+     * same endpoint with ?start=YYYY-MM-DD returns the total since that day. So today is
+     * ?start=today and the last seven days is ?start=six days ago. No key is stored, and
+     * nothing is cached: if the counter cannot be reached the panel says so instead of
+     * showing an old number or a zero.
+     */
+    private void addVisitorStats(LinearLayout box) {
+        TextView heading = label("زوار الموقع", 15, GREEN, true);
+        heading.setPadding(0, dp(6), 0, dp(6));
+        box.addView(heading, match());
+        statToday = label("زوار اليوم: ...", 13, Color.DKGRAY, false);
+        statWeek = label("آخر ٧ أيام: ...", 13, Color.DKGRAY, false);
+        statTotal = label("الإجمالي: ...", 13, Color.DKGRAY, false);
+        statStamp = label("", 11, Color.GRAY, false);
+        box.addView(statToday, match());
+        box.addView(statWeek, match());
+        box.addView(statTotal, match());
+        box.addView(statStamp, match());
+        statRefresh = new Button(this);
+        statRefresh.setText("تحديث الأرقام");
+        statRefresh.setOnClickListener(v -> loadVisitorStats());
+        box.addView(statRefresh, match());
+        loadVisitorStats();
+    }
+
+    private void loadVisitorStats() {
+        if (statToday == null) return;
+        statToday.setText("زوار اليوم: ...");
+        statWeek.setText("آخر ٧ أيام: ...");
+        statTotal.setText("الإجمالي: ...");
+        statStamp.setText("جارٍ القراءة من عدّاد الموقع...");
+        new Thread(() -> {
+            SimpleDateFormat day = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            java.util.Calendar calendar = java.util.Calendar.getInstance();
+            String today = day.format(calendar.getTime());
+            calendar.add(java.util.Calendar.DAY_OF_YEAR, -6);
+            String weekAgo = day.format(calendar.getTime());
+            String todayCount = null, weekCount = null, totalCount = null;
+            try { todayCount = readCounter("?start=" + today); } catch (Exception ignored) {}
+            try { weekCount = readCounter("?start=" + weekAgo); } catch (Exception ignored) {}
+            try { totalCount = readCounter(""); } catch (Exception ignored) {}
+            final String t = todayCount, w = weekCount, all = totalCount;
+            runOnUiThread(() -> {
+                if (statToday == null) return;
+                if (t == null && w == null && all == null) {
+                    statToday.setText("تعذر الوصول إلى عدّاد الزوار الآن. تحقق من الاتصال ثم اضغط «تحديث الأرقام».");
+                    statWeek.setText("");
+                    statTotal.setText("");
+                    statStamp.setText("لم تُعرض أي أرقام، حتى لا يُعرض رقم قديم على أنه حديث.");
+                    return;
+                }
+                statToday.setText("زوار اليوم: " + (t == null ? "غير متاح" : t));
+                statWeek.setText("آخر ٧ أيام: " + (w == null ? "غير متاح" : w));
+                statTotal.setText("الإجمالي: " + (all == null ? "غير متاح" : all));
+                statStamp.setText("آخر تحديث: " + new SimpleDateFormat("HH:mm", Locale.US).format(new java.util.Date()));
+            });
+        }).start();
+    }
+
+    private String readCounter(String query) throws Exception {
+        java.net.HttpURLConnection connection = null;
+        try {
+            connection = (java.net.HttpURLConnection) new java.net.URL(
+                    "https://nedaa-almanabir.goatcounter.com/counter/TOTAL.json" + query).openConnection();
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+            connection.setRequestProperty("User-Agent", "ZadAlmoslem-Android");
+            if (connection.getResponseCode() != 200) throw new Exception("HTTP " + connection.getResponseCode());
+            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+            try (java.io.InputStream in = connection.getInputStream()) {
+                byte[] chunk = new byte[4096];
+                int read;
+                while ((read = in.read(chunk)) != -1) buffer.write(chunk, 0, read);
+            }
+            JSONObject json = new JSONObject(new String(buffer.toByteArray(), "UTF-8"));
+            return json.optString("count_unique", json.optString("count", ""));
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
     private LinearLayout screen(String heading, String hint) {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -283,7 +372,7 @@ public class AdminActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(18), dp(18), dp(18), dp(28));
-        box.setBackgroundColor(Color.WHITE);
+        box.setBackgroundColor(AppThemeColors.surface(this));
         scroll.addView(box);
 
         TextView title = label(titleField.getText().toString().trim(), 24, GREEN, true);

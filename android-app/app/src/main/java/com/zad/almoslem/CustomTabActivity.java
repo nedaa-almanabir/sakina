@@ -34,7 +34,7 @@ public class CustomTabActivity extends Activity {
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private void build(){
         ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(1);
-        root.setPadding(dp(16),dp(16),dp(16),dp(26));root.setBackgroundColor(Color.rgb(244,247,243));scroll.addView(root);
+        root.setPadding(dp(16),dp(16),dp(16),dp(26));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);
         TextView title=label(tabTitle,23,Color.WHITE,true);title.setGravity(Gravity.CENTER);
         LinearLayout hero=new LinearLayout(this);hero.setGravity(Gravity.CENTER);hero.setPadding(dp(16),dp(18),dp(16),dp(18));
         hero.setBackground(bg(green,18));hero.addView(title);root.addView(hero);
@@ -55,7 +55,7 @@ public class CustomTabActivity extends Activity {
         if(list==null)return;list.removeAllViews();if(rows.length()==0){TextView empty=label("لا يوجد محتوى منشور في هذا التبويب حاليًا.",15,Color.DKGRAY,false);
             empty.setPadding(dp(8),dp(18),dp(8),dp(18));list.addView(empty);return;}
         for(int i=0;i<rows.length();i++){JSONObject item=rows.optJSONObject(i);if(item==null)continue;
-            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(15),dp(14),dp(15),dp(14));card.setBackground(bg(Color.WHITE,15));
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(15),dp(14),dp(15),dp(14));card.setBackground(bg(AppThemeColors.surface(this),15));
             card.addView(label(item.optString("title",tabTitle),18,green,true));TextView body=label(item.optString("body",""),16,Color.rgb(45,62,50),false);
             body.setPadding(0,dp(8),0,0);card.addView(body);String source=item.optString("source","");
             if(!source.isEmpty())card.addView(label("المصدر: "+source,12,Color.GRAY,false));

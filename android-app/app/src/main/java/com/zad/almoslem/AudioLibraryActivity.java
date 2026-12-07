@@ -81,14 +81,38 @@ public class AudioLibraryActivity extends Activity {
             public void onItemSelected(AdapterView<?> p,View v,int pos,long id){fillTracks(pos);}
         });
         fillTracks(0);
-        Button play=new Button(this);play.setText("تشغيل الابتهال المختار");root.addView(play);
-        play.setOnClickListener(v->playSelected());
+        // One control, whose label follows the player: start while stopped, pause while
+        // it is running. The state comes from the service's own preferences, so a stream
+        // that dies on its own puts the button back to "start" without anyone tapping.
+        Button play=new Button(this);
+        play.setText("▶  تشغيل الابتهال المختار");
+        root.addView(play);
+        final Button[] playRef={play};
+        play.setOnClickListener(v->{
+            android.content.SharedPreferences p=getSharedPreferences("zad_audio",MODE_PRIVATE);
+            boolean playing=p.getBoolean("radio_playing",false)&&p.getBoolean("radio_ready",false);
+            if(playing){
+                android.content.Intent pause=new android.content.Intent(this,RadioPlaybackService.class);
+                pause.setAction(RadioPlaybackService.ACTION_PAUSE);
+                try{startService(pause);}catch(Exception ignored){}
+            } else playSelected();
+            v.postDelayed(()->refreshPlayButton(playRef[0]),600);
+        });
         Button stop=new Button(this);stop.setText("■ إيقاف الصوت");root.addView(stop);
-        stop.setOnClickListener(v->stopAudio());
+        stop.setOnClickListener(v->{stopAudio();v.postDelayed(()->refreshPlayButton(playRef[0]),600);});
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable(){
+            @Override public void run(){ if(playRef[0]!=null&&playRef[0].isAttachedToWindow())refreshPlayButton(playRef[0]); new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this,1000);} },1000);
         status=label("اختر المنشد والتسجيل ثم اضغط تشغيل.",12,Color.DKGRAY,false);status.setPadding(0,dp(12),0,dp(4));root.addView(status);
     }
+    private void refreshPlayButton(Button button){
+        if(button==null)return;
+        android.content.SharedPreferences p=getSharedPreferences("zad_audio",MODE_PRIVATE);
+        boolean playing=p.getBoolean("radio_playing",false)&&p.getBoolean("radio_ready",false);
+        button.setText(playing?"Ⅱ  إيقاف مؤقت":"▶  تشغيل الابتهال المختار");
+    }
+
     private void addRuqyahCard(LinearLayout root,String title,String url){
-        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(11),dp(14),dp(10));card.setBackground(bg(Color.WHITE,15));
+        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(11),dp(14),dp(10));card.setBackground(bg(AppThemeColors.surface(this),15));
         TextView name=label(title,16,green,true);card.addView(name);
         TextView detail=label("تسجيل رقية شرعية — تشغيل من مشغل التطبيق",12,Color.DKGRAY,false);card.addView(detail);
         Button play=new Button(this);play.setText("▶ تشغيل الرقية");card.addView(play);

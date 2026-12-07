@@ -23,10 +23,10 @@ public class DailyWirdActivity extends Activity {
  private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
  private void resetIfNewDay(){String today=new SimpleDateFormat("yyyyMMdd",Locale.ROOT).format(new Date());String saved=prefs.getString("date","");if(!today.equals(saved)){SharedPreferences.Editor e=prefs.edit().putString("date",today);for(int i=0;i<tasks.length;i++)e.putBoolean("task_"+i,false);e.apply();}}
  private void build(){
-  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(15),dp(15),dp(15),dp(25));root.setBackgroundColor(Color.rgb(244,247,243));scroll.addView(root);setContentView(scroll);
+  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(15),dp(15),dp(15),dp(25));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);setContentView(scroll);
   TextView title=label("وردي اليومي",24,Color.WHITE,true);title.setGravity(Gravity.CENTER);TextView sub=label("تابع إنجازك اليومي في أعمال الخير",13,Color.rgb(222,239,229),false);sub.setGravity(Gravity.CENTER);
   LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);hero.setGravity(Gravity.CENTER);hero.setPadding(dp(14),dp(18),dp(14),dp(18));hero.setBackground(bg(green,18));hero.addView(title);hero.addView(sub);root.addView(hero);
-  LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(8),dp(12),dp(8));list.setBackground(bg(Color.WHITE,15));root.addView(list);
+  LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(8),dp(12),dp(8));list.setBackground(bg(AppThemeColors.surface(this),15));root.addView(list);
   checks=new CheckBox[tasks.length];
   for(int i=0;i<tasks.length;i++){final int n=i;CheckBox cb=new CheckBox(this);cb.setText(tasks[i]);cb.setTextSize(15);cb.setTextColor(Color.rgb(45,60,50));cb.setChecked(prefs.getBoolean("task_"+i,false));checks[i]=cb;list.addView(cb);cb.setOnCheckedChangeListener((b,checked)->{prefs.edit().putBoolean("task_"+n,checked).apply();update();});}
   percent=label("",14,green,true);percent.setPadding(0,dp(12),0,dp(8));root.addView(percent);

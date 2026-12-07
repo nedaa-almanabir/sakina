@@ -69,14 +69,18 @@ public class RadioActivity extends Activity {
         equalizer.setContentDescription("مؤشر متحرك للبث المباشر");
         deck.addView(equalizer, new LinearLayout.LayoutParams(-1, dp(42)));
         Button toggleAudio = new Button(this);
-        toggleAudio.setText("Ⅱ  إيقاف مؤقت / ▶  استئناف");
+        liveToggle = toggleAudio;
+        liveEqualizer = equalizer;
         styleAction(toggleAudio,0xFF244D61);
         deck.addView(toggleAudio, match());
         toggleAudio.setOnClickListener(v -> {
             Intent control = new Intent(this, RadioPlaybackService.class);
-            control.setAction(RadioPlaybackService.ACTION_TOGGLE);
+            // The label follows the player, so the same button does the one thing that is
+            // actually available: pause while it is running, play while it is stopped.
+            control.setAction(isLivePlaying() ? RadioPlaybackService.ACTION_PAUSE : RadioPlaybackService.ACTION_RESUME);
             try { startService(control); status.setText("تم تحديث حالة الاستماع."); }
             catch (Exception e) { status.setText("تعذر التحكم في الصوت: " + e.getMessage()); }
+            v.postDelayed(this::refreshControls, 600);
         });
         TextView liveHint = new TextView(this);
         liveHint.setText("اختر محطة لبدء البث المباشر");
@@ -144,12 +148,13 @@ public class RadioActivity extends Activity {
         play.setText("▶  تشغيل المحطة");
         styleAction(play,0xFF244D61);
         card.addView(play, match());
-        play.setOnClickListener(v -> start(url, label, station));
-        Button stopStation = new Button(this);
-        stopStation.setText("■  إيقاف المحطة");
-        styleAction(stopStation,0xFF53636B);
-        card.addView(stopStation, match());
-        stopStation.setOnClickListener(v -> stopPlayback());
+        stationButtons.put(station, play);
+        stationCards.put(station, card);
+        play.setOnClickListener(v -> {
+            if (isLivePlaying() && station.equals(activeStation())) stopPlayback();
+            else start(url, label, station);
+            v.postDelayed(this::refreshControls, 600);
+        });
 
         TextView official = new TextView(this);
         official.setText("الموقع الرسمي للمحطة");
@@ -163,6 +168,11 @@ public class RadioActivity extends Activity {
             catch (Exception e) { if (status != null) status.setText("تعذر فتح موقع المحطة."); }
         });
     }
+
+    private Button liveToggle;
+    private AudioEqualizerView liveEqualizer;
+    private final java.util.LinkedHashMap<String, Button> stationButtons = new java.util.LinkedHashMap<>();
+    private final java.util.LinkedHashMap<String, LinearLayout> stationCards = new java.util.LinkedHashMap<>();
 
     private void styleAction(Button button, int color) {
         GradientDrawable shape = new GradientDrawable();
@@ -182,7 +192,45 @@ public class RadioActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
+    private boolean isLivePlaying() {
+        android.content.SharedPreferences p = getSharedPreferences("zad_audio", MODE_PRIVATE);
+        return p.getBoolean("radio_playing", false) && p.getBoolean("radio_ready", false);
+    }
+
+    private String activeStation() {
+        return getSharedPreferences("zad_audio", MODE_PRIVATE).getString("radio_station", "");
+    }
+
+    /**
+     * Everything on this screen is redrawn from the player's own state, not from what was
+     * tapped. If the stream dies or the service stops, the button and the card fall back
+     * to "stopped" by themselves on the next tick.
+     */
+    private void refreshControls() {
+        boolean playing = isLivePlaying();
+        String active = activeStation();
+        if (liveToggle != null) {
+            liveToggle.setText(playing ? "Ⅱ  إيقاف مؤقت" : "▶  تشغيل البث");
+            styleAction(liveToggle, playing ? 0xFF53636B : 0xFF244D61);
+        }
+        if (liveEqualizer != null) liveEqualizer.setAlpha(playing ? 1f : 0.35f);
+        for (java.util.Map.Entry<String, Button> entry : stationButtons.entrySet()) {
+            boolean thisOne = playing && entry.getKey().equals(active);
+            entry.getValue().setText(thisOne ? "■  إيقاف المحطة" : "▶  تشغيل المحطة");
+            styleAction(entry.getValue(), thisOne ? 0xFF1B6B52 : 0xFF244D61);
+            LinearLayout card = stationCards.get(entry.getKey());
+            if (card != null) {
+                GradientDrawable shape = new GradientDrawable();
+                shape.setColor(thisOne ? (AppThemeColors.isDark(this) ? 0xFF1E3A32 : 0xFFE6F2EA) : AppThemeColors.surface(this));
+                shape.setCornerRadius(dp(16));
+                if (thisOne) shape.setStroke(dp(2), 0xFF2E9E77);
+                card.setBackground(shape);
+            }
+        }
+    }
+
     private void refreshStatus() {
+        refreshControls();
         if (status == null) return;
         android.content.SharedPreferences p = getSharedPreferences("zad_audio", MODE_PRIVATE);
         boolean ready = p.getBoolean("radio_ready", false);

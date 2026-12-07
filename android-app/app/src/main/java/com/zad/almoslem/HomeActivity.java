@@ -11,7 +11,7 @@ StartupTrace.install(this);
 StartupTrace.step(this,"HomeActivity.onCreate started");
 // Draw something before any real work: a blank splash with nothing behind it is
 // indistinguishable from a hang, and this way the screen always shows a state.
-try{TextView boot=label("نداء — جارٍ التحميل…",16,Color.rgb(8,48,40),true);boot.setBackgroundColor(Color.rgb(244,247,243));setContentView(boot);}catch(Throwable ignored){}
+try{TextView boot=label("نداء — جارٍ التحميل…",16,Color.rgb(8,48,40),true);boot.setBackgroundColor(AppThemeColors.bg(this));setContentView(boot);}catch(Throwable ignored){}
 try{AppThemeColors.apply(this);StartupTrace.step(this,"theme ok");}catch(Throwable e){StartupTrace.crash(this,e);}try{ReminderReceiver.ensureDefaultDailyReminders(this);StartupTrace.step(this,"reminders ok");}catch(Throwable e){StartupTrace.crash(this,e);}try{RemoteAudioAssets.watchConnectivity(this);StartupTrace.step(this,"audio sync ok");}catch(Throwable e){StartupTrace.crash(this,e);}if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2401);try{build();StartupTrace.step(this,"home screen built");}catch(Throwable e){StartupTrace.crash(this,e);showStartupFallback(e);}if(Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)new Handler(Looper.getMainLooper()).postDelayed(this::promptFullScreenAdhanPermission,650);try{UpdateChecker.checkOnStart(this);}catch(Throwable e){StartupTrace.crash(this,e);}}
 void promptFullScreenAdhanPermission(){
 if(Build.VERSION.SDK_INT<34)return;
@@ -29,7 +29,7 @@ catch(Exception error){android.util.Log.e("ZadStartup","Could not open full-scre
 })
 .setNegativeButton("لاحقًا",null).show();
 }
-void showStartupFallback(Throwable error){LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER);root.setPadding(dp(24),dp(24),dp(24),dp(24));root.setBackgroundColor(Color.rgb(244,247,243));TextView title=label("نداء",25,Color.rgb(8,48,40),true);TextView message=label("حدث تعذر أثناء تحميل بعض مكونات التطبيق.",15,Color.rgb(65,80,70),false);TextView details=label((error==null?"سبب غير محدد":error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage())),13,Color.rgb(120,45,35),false);details.setTextIsSelectable(true);
+void showStartupFallback(Throwable error){LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER);root.setPadding(dp(24),dp(24),dp(24),dp(24));root.setBackgroundColor(AppThemeColors.bg(this));TextView title=label("نداء",25,Color.rgb(8,48,40),true);TextView message=label("حدث تعذر أثناء تحميل بعض مكونات التطبيق.",15,Color.rgb(65,80,70),false);TextView details=label((error==null?"سبب غير محدد":error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage())),13,Color.rgb(120,45,35),false);details.setTextIsSelectable(true);
 String crash=StartupTrace.lastCrash(this);
 TextView crashView=label(crash==null?"":"آخر خطأ مسجّل:\n"+crash,11,Color.rgb(90,90,90),false);crashView.setTextIsSelectable(true);
 Button retry=new Button(this);retry.setText("إعادة المحاولة");retry.setOnClickListener(v->{try{build();}catch(Throwable e){StartupTrace.crash(this,e);showStartupFallback(e);}});root.addView(title);root.addView(message);root.addView(details);root.addView(crashView);root.addView(retry);setContentView(root);}

@@ -54,7 +54,7 @@ public class BookLibraryActivity extends Activity {
     private void build(){
         ScrollView scroll=new ScrollView(this);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(15),dp(15),dp(15),dp(28));root.setBackgroundColor(Color.rgb(244,247,243));
+        root.setPadding(dp(15),dp(15),dp(15),dp(28));root.setBackgroundColor(AppThemeColors.bg(this));
         scroll.addView(root);setContentView(scroll);
         TextView title=text("مكتبة الكتب الإسلامية",24,Color.WHITE,true);title.setGravity(Gravity.CENTER);
         TextView sub=text("فهرس الكتب الموجود في موقع نداء",13,Color.rgb(222,239,229),false);sub.setGravity(Gravity.CENTER);
@@ -62,7 +62,7 @@ public class BookLibraryActivity extends Activity {
         hero.setPadding(dp(15),dp(18),dp(15),dp(18));hero.setBackground(shape(green,18));hero.addView(title);hero.addView(sub);
         root.addView(hero,new LinearLayout.LayoutParams(-1,-2));
         search=new EditText(this);search.setSingleLine(true);search.setHint("ابحث باسم الكتاب أو المؤلف");
-        search.setTextSize(15);search.setPadding(dp(12),dp(8),dp(12),dp(8));search.setBackground(shape(Color.WHITE,12));
+        search.setTextSize(15);search.setPadding(dp(12),dp(8),dp(12),dp(8));search.setBackground(shape(AppThemeColors.surface(this),12));
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,dp(50));sp.topMargin=dp(14);root.addView(search,sp);
         category=new Spinner(this);
         category.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
@@ -90,7 +90,7 @@ public class BookLibraryActivity extends Activity {
             if(!q.isEmpty()&&!b[0].toLowerCase(Locale.ROOT).contains(q)&&!b[1].toLowerCase(Locale.ROOT).contains(q))continue;
             shown++;
             LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(shape(Color.WHITE,15));
+            card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(shape(AppThemeColors.surface(this),15));
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);list.addView(card,cp);
             card.addView(text(b[0],18,green,true));
             TextView author=text("المؤلف: "+b[1],12,Color.rgb(110,120,112),false);author.setPadding(0,dp(4),0,dp(5));card.addView(author);

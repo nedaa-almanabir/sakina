@@ -47,6 +47,7 @@ add(root,"مكتبة الأذكار","أذكار الصباح والمساء و�
 add(root,"وردي اليومي","متابعة الورد والأذكار اليومية",DailyWirdActivity.class);
 add(root,"ورد يوم الجمعة","أذكار وأعمال يوم الجمعة",FridayWirdActivity.class);
 section(root,"⚙️ إعدادات التطبيق");
+add(root,"حالة التنبيهات","التنبيهات الدقيقة والصلاحيات وأقرب موعد، وخطوات تشغيل ColorOS",AlarmHealthActivity.class);
 add(root,"اللغة والثيم","اختيار لغة الواجهة وتغيير ألوان التطبيق",LanguageSettingsActivity.class);
 setContentView(AppTabs.wrap(this,scroll,"more"));}
 }

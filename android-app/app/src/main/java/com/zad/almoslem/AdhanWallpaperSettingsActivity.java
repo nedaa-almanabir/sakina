@@ -19,13 +19,13 @@ public class AdhanWallpaperSettingsActivity extends Activity {
  private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(green);getWindow().setNavigationBarColor(green);build();}
  private void build(){
-  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(15),dp(15),dp(15),dp(25));root.setBackgroundColor(Color.rgb(244,247,243));scroll.addView(root);
+  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(15),dp(15),dp(15),dp(25));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);
   TextView title=label("خلفيات شاشة الأذان",24,Color.WHITE,true);title.setGravity(Gravity.CENTER);
   TextView sub=label("اختر الخلفية التي تحبها، وستظهر عند دخول وقت الصلاة.",14,Color.rgb(225,239,230),false);sub.setGravity(Gravity.CENTER);
   LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);hero.setPadding(dp(14),dp(18),dp(14),dp(18));hero.setBackground(bg(green,18));hero.addView(title);hero.addView(sub);root.addView(hero);
   int selected=getSharedPreferences("zad_reminders",MODE_PRIVATE).getInt("adhan_wallpaper",0);
   for(int i=0;i<ids.length;i++){final int index=i;
-   LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(10),dp(10),dp(10),dp(10));card.setBackground(bg(Color.WHITE,15));
+   LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(10),dp(10),dp(10),dp(10));card.setBackground(bg(AppThemeColors.surface(this),15));
    ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);AdhanWallpaperImages.load(this,image,ids[i]);card.addView(image,new LinearLayout.LayoutParams(-1,dp(145)));
    TextView name=label(names[i]+(selected==i?"  ✓":""),17,green,true);name.setPadding(dp(4),dp(9),dp(4),dp(4));card.addView(name);
    TextView choose=label(selected==i?"الخلفية الحالية":"اختيار هذه الخلفية",13,selected==i?green:Color.DKGRAY,false);card.addView(choose);

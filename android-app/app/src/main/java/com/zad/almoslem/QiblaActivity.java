@@ -41,7 +41,7 @@ public class QiblaActivity extends Activity implements SensorEventListener {
     private GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private void build(){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(dp(18),dp(18),dp(18),dp(22));root.setBackgroundColor(Color.rgb(244,247,243));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setGravity(Gravity.CENTER_HORIZONTAL);root.setPadding(dp(18),dp(18),dp(18),dp(22));root.setBackgroundColor(AppThemeColors.bg(this));
         TextView title=text("بوصلة القبلة",25,Color.WHITE,true);
         TextView sub=text("كرة أرضية تفاعلية توضح اتجاه الكعبة",13,Color.rgb(222,239,229),false);
         LinearLayout head=new LinearLayout(this);head.setOrientation(LinearLayout.VERTICAL);head.setGravity(Gravity.CENTER);head.setPadding(dp(16),dp(16),dp(16),dp(16));head.setBackground(shape(green,18));head.addView(title);head.addView(sub);root.addView(head,new LinearLayout.LayoutParams(-1,-2));

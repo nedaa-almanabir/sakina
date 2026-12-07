@@ -45,7 +45,7 @@ public class DailyReminderSettingsActivity extends Activity {
  private String timeText(String key,int i){return formatTime(prefs.getInt(key+"_hour",defaultHours[i]),prefs.getInt(key+"_minute",0));}
  private void schedule(int i){String key=keys[i];ReminderReceiver.scheduleDaily(this,key,prefs.getInt(key+"_hour",defaultHours[i]),prefs.getInt(key+"_minute",0),"حان وقت "+names[i]+"، لا تنس ذكر الله.");}
  private void build(){
-  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(15),dp(15),dp(15),dp(25));root.setBackgroundColor(Color.rgb(244,247,243));scroll.addView(root);setContentView(scroll);
+  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(15),dp(15),dp(15),dp(25));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);setContentView(scroll);
   TextView title=label("تنبيهاتك اليومية",24,Color.WHITE,true);title.setGravity(Gravity.CENTER);TextView sub=label("اختر مواعيد التذكير التي تناسب يومك",13,Color.rgb(222,239,229),false);sub.setGravity(Gravity.CENTER);
   LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);hero.setGravity(Gravity.CENTER);hero.setPadding(dp(14),dp(18),dp(14),dp(18));hero.setBackground(bg(green,18));hero.addView(title);hero.addView(sub);root.addView(hero);
   addReminderAudioMasterSwitch(root);
@@ -61,7 +61,7 @@ public class DailyReminderSettingsActivity extends Activity {
 
  private void addReminderAudioMasterSwitch(LinearLayout root){
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(Color.WHITE,15));
+  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   card.addView(label("التحكم في أصوات التذكيرات",18,green,true));
   TextView desc=label("يمكنك تشغيل أو إيقاف جميع التلاوات المسجلة للتذكيرات من هنا، مع بقاء إشعارات التذكير العادية مفعّلة.",12,Color.GRAY,false);
@@ -77,7 +77,7 @@ public class DailyReminderSettingsActivity extends Activity {
 
  private void addPowerSaverSwitch(LinearLayout root){
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(Color.WHITE,15));
+  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   card.addView(label("وضع توفير الطاقة",18,green,true));
   TextView desc=label("عند التفعيل: تتوقف التلاوات الصوتية للتذكيرات ويظل إشعارها ظاهرًا دون صوت أو اهتزاز، ويعمل الأذان بتكبيرات البداية فقط وبصوت منخفض. يمكنك إيقاف الوضع في أي وقت.",12,Color.GRAY,false);
@@ -93,7 +93,7 @@ public class DailyReminderSettingsActivity extends Activity {
 
  private void addGentleReminders(LinearLayout root){
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(Color.WHITE,15));
+  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   card.addView(label("تذكيرات إيمانية خفيفة",18,green,true));
   TextView desc=label("تلاوات قصيرة بصوت الشيخ محمود خليل الحصري، تتجدد في كل تذكير.",12,Color.GRAY,false);
@@ -136,7 +136,7 @@ public class DailyReminderSettingsActivity extends Activity {
 
  private void addPrayerApproachSettings(LinearLayout root){
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(Color.WHITE,15));
+  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   card.addView(label("التذكير باقتراب الصلاة",18,green,true));
   Switch enabled=new Switch(this);enabled.setText("تشغيل تلاوة حقيقية قبل الصلاة بصوت الشيخ عبدالباسط");enabled.setChecked(prefs.getBoolean("approach_alert_enabled",true));card.addView(enabled);
@@ -167,7 +167,7 @@ public class DailyReminderSettingsActivity extends Activity {
  }
  private void addNotificationAccess(LinearLayout root){
   LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);
-  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(Color.WHITE,15));
+  card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   card.addView(label("السماح بإشعارات الهاتف",18,green,true));
   TextView desc=label("تحكم في وصول تنبيهات نداء إلى هاتفك. عند التشغيل سيطلب أندرويد الإذن، وعند الإيقاف نفتح إعدادات التطبيق لتتمكن من منع الإشعارات.",12,Color.GRAY,false);
@@ -243,7 +243,7 @@ public class DailyReminderSettingsActivity extends Activity {
   }
  }
  private void addReminder(LinearLayout root,int i){
-  String key=keys[i];LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(Color.WHITE,15));
+  String key=keys[i];LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(12));card.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   card.addView(label(names[i],18,green,true));
   Switch enabled=new Switch(this);enabled.setText("تفعيل التنبيه");enabled.setTextSize(14);enabled.setChecked(prefs.getBoolean(key+"_enabled",false));card.addView(enabled);

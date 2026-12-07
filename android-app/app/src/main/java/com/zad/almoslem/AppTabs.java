@@ -10,9 +10,11 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Handler;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.HorizontalScrollView;
@@ -41,6 +43,8 @@ public final class AppTabs {
         View page = scroll.getChildAt(0);
         LinearLayout shell=new LinearLayout(a); shell.setOrientation(1); shell.setBackgroundColor(AppThemeColors.bg(a));
         shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        View nowPlaying=createNowPlayingBar(a);
+        if(nowPlaying!=null) shell.addView(nowPlaying,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout bar=createBar(a,active);
         shell.addView(bar,new LinearLayout.LayoutParams(-1,dp(a,62)));
         shell.setOnApplyWindowInsetsListener((v,insets)->{
@@ -58,6 +62,95 @@ public final class AppTabs {
         shell.setFitsSystemWindows(false);shell.requestApplyInsets();
         syncNavigation(a,active,bar);
         return shell;
+    }
+
+    /**
+     * A strip that stays on every page while something is playing, so the state is visible
+     * and controllable from anywhere. It reads the player's own state from the service's
+     * preferences and hides itself when nothing is running.
+     */
+    private static View createNowPlayingBar(final Activity a) {
+        final LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(a, 10), dp(a, 6), dp(a, 10), dp(a, 6));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(AppThemeColors.isDark(a) ? 0xFF16232B : 0xFFE7F1EA);
+        shape.setCornerRadius(dp(a, 14));
+        bar.setBackground(shape);
+        bar.setVisibility(View.GONE);
+
+        final TextView title = new TextView(a);
+        title.setTextSize(13);
+        title.setTextColor(AppThemeColors.text(a));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setTextDirection(View.TEXT_DIRECTION_RTL);
+        bar.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final Button toggle = new Button(a);
+        toggle.setText("II");
+        toggle.setTextSize(15);
+        toggle.setAllCaps(false);
+        toggle.setTextColor(Color.WHITE);
+        GradientDrawable toggleShape = new GradientDrawable();
+        toggleShape.setColor(0xFF244D61);
+        toggleShape.setCornerRadius(dp(a, 14));
+        toggle.setBackground(toggleShape);
+        bar.addView(toggle, new LinearLayout.LayoutParams(dp(a, 54), dp(a, 40)));
+
+        Button stop = new Button(a);
+        stop.setText("■");
+        stop.setTextSize(14);
+        stop.setAllCaps(false);
+        stop.setTextColor(Color.WHITE);
+        GradientDrawable stopShape = new GradientDrawable();
+        stopShape.setColor(0xFF53636B);
+        stopShape.setCornerRadius(dp(a, 14));
+        stop.setBackground(stopShape);
+        LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(dp(a, 48), dp(a, 40));
+        stopLp.leftMargin = dp(a, 6);
+        bar.addView(stop, stopLp);
+
+        final Handler handler = new Handler(android.os.Looper.getMainLooper());
+        final Runnable tick = new Runnable() {
+            @Override public void run() {
+                SharedPreferences p = a.getSharedPreferences("zad_audio", Activity.MODE_PRIVATE);
+                boolean playing = p.getBoolean("radio_playing", false) && p.getBoolean("radio_ready", false);
+                String label = p.getString("radio_title", "");
+                if (label == null || label.trim().isEmpty()) label = "نداء — الصوت";
+                boolean anything = p.getBoolean("radio_playing", false);
+                bar.setVisibility(anything ? View.VISIBLE : View.GONE);
+                if (anything) {
+                    title.setText((playing ? "يعمل الآن: " : "متوقف مؤقتًا: ") + label);
+                    toggle.setText(playing ? "II" : "▶");
+                    GradientDrawable s2 = new GradientDrawable();
+                    s2.setColor(playing ? 0xFF53636B : 0xFF244D61);
+                    s2.setCornerRadius(dp(a, 14));
+                    toggle.setBackground(s2);
+                }
+                handler.postDelayed(this, 1000);
+            }
+        };
+        toggle.setOnClickListener(v -> {
+            SharedPreferences p = a.getSharedPreferences("zad_audio", Activity.MODE_PRIVATE);
+            boolean playing = p.getBoolean("radio_playing", false) && p.getBoolean("radio_ready", false);
+            Intent control = new Intent(a, RadioPlaybackService.class);
+            control.setAction(playing ? RadioPlaybackService.ACTION_PAUSE : RadioPlaybackService.ACTION_RESUME);
+            try { a.startService(control); } catch (Exception ignored) {}
+            handler.postDelayed(tick, 500);
+        });
+        stop.setOnClickListener(v -> {
+            Intent control = new Intent(a, RadioPlaybackService.class);
+            control.setAction(RadioPlaybackService.ACTION_STOP);
+            try { a.startService(control); } catch (Exception ignored) {}
+            handler.postDelayed(tick, 500);
+        });
+        bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { handler.removeCallbacks(tick); handler.post(tick); }
+            @Override public void onViewDetachedFromWindow(View v) { handler.removeCallbacks(tick); }
+        });
+        return bar;
     }
 
     private static LinearLayout createBar(Activity a,String active) {

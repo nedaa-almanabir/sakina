@@ -22,6 +22,7 @@
         <activity android:name=".QuranListeningActivity" android:exported="false" />
         <activity android:name=".RuqyahActivity" android:exported="false" />
         <activity android:name=".MoreActivity" android:exported="false" />
+        <activity android:name=".AlarmHealthActivity" android:exported="false" />
         <activity android:name=".AdminActivity" android:exported="false" android:excludeFromRecents="true" />
         <activity android:name=".LanguageSettingsActivity" android:exported="false" />
         <activity android:name=".KhutbahLibraryActivity" android:exported="false" />

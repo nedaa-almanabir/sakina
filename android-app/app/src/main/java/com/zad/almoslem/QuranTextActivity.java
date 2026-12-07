@@ -26,6 +26,8 @@ public class QuranTextActivity extends Activity {
     private TextView status, heading;
     private ScrollView contentScroll;
     private int targetAyah = -1;
+    private boolean tafsirMode = false;
+    private TextView tafsirToggle;
     private LinearLayout verses;
     private final ArrayList<JSONObject> ayahs=new ArrayList<>();
 
@@ -45,7 +47,7 @@ public class QuranTextActivity extends Activity {
     private void build(){
         contentScroll=new ScrollView(this);
         contentScroll.setOnScrollChangeListener((View view,int x,int y,int oldX,int oldY)->markVisibleQuranPage());
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(14),dp(14),dp(28));root.setBackgroundColor(Color.rgb(244,247,243));contentScroll.addView(root);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(14),dp(14),dp(28));root.setBackgroundColor(AppThemeColors.bg(this));contentScroll.addView(root);
         heading=label(pageMode?"القراءة والتصحيح — صفحة "+pageNumber:(targetAyah>0?"سورة "+names[surahNumber-1]+" — الآية "+targetAyah:"سورة "+names[surahNumber-1]),22,green,true);heading.setGravity(Gravity.CENTER);root.addView(heading);
         TextView hint=label("اختر القارئ، ثم اضغط على الآية لسماعها. بعد انتهاء الآية ينتقل التشغيل تلقائيًا إلى الآية التالية. اضغط الآية مرة أخرى لإعادتها.",13,Color.DKGRAY,false);hint.setPadding(0,dp(10),0,dp(10));root.addView(hint);
         root.addView(label("القارئ",13,green,true));
@@ -64,8 +66,17 @@ public class QuranTextActivity extends Activity {
         LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.HORIZONTAL);
         Button stop=new Button(this);stop.setText("إيقاف");
         Button repeat=new Button(this);repeat.setText("إعادة الآية");
+        tafsirToggle=new Button(this);tafsirToggle.setText("التفسير");
         controls.addView(repeat,new LinearLayout.LayoutParams(0,dp(44),1));
+        controls.addView(tafsirToggle,new LinearLayout.LayoutParams(0,dp(44),1));
         controls.addView(stop,new LinearLayout.LayoutParams(0,dp(44),1));root.addView(controls);
+        tafsirToggle.setOnClickListener(v->{
+            tafsirMode=!tafsirMode;
+            tafsirToggle.setText(tafsirMode?"إيقاف التفسير":"التفسير");
+            status.setText(tafsirMode
+                ?"وضع التفسير: اضغط أي آية ليظهر تفسيرها من تفسير الجلالين، وهو داخل التطبيق ويعمل بدون إنترنت."
+                :"اضغط على أي آية لسماعها، وسيكمل التشغيل إلى الآية التالية تلقائيًا.");
+        });
         stop.setOnClickListener(v->stopAudio());
         repeat.setOnClickListener(v->{if(currentIndex>=0)playAyah(currentIndex,false);});
         status=label("جارٍ تحميل الآيات...",12,Color.DKGRAY,false);status.setPadding(0,dp(8),0,dp(8));root.addView(status);
@@ -103,14 +114,14 @@ public class QuranTextActivity extends Activity {
             TextView verse=new TextView(this);
             verse.setTextDirection(View.TEXT_DIRECTION_RTL);verse.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             verse.setText(a.optString("text","")+"  ۞ "+local);
-            verse.setTextSize(21);verse.setTextColor(Color.rgb(31,75,59));
+            verse.setTextSize(21);verse.setTextColor(AppThemeColors.text(this));
             verse.setTypeface(Typeface.create("serif",Typeface.NORMAL));
             verse.setTextIsSelectable(false);
             verse.setLongClickable(false);
             verse.setFocusable(false);
             verse.setHighlightColor(Color.TRANSPARENT);
             verse.setPadding(dp(14),dp(14),dp(14),dp(14));
-            verse.setBackground(bg(Color.WHITE,12));
+            verse.setBackground(bg(AppThemeColors.surface(this),12));
             // Handle touch ourselves: never let Android apply a pressed/long-press
             // state to Quran text. A short tap still plays the ayah; a long press
             // is deliberately consumed without changing the text appearance.
@@ -128,7 +139,11 @@ public class QuranTextActivity extends Activity {
                         long elapsed = touchStart[0] < 0 ? 0 : event.getEventTime() - touchStart[0];
                         touchStart[0] = -1L;
                         v.setPressed(false);
-                        if(elapsed < 500) {
+                        if(elapsed >= 500) {
+                            showTafsir(index);
+                        } else if(tafsirMode) {
+                            showTafsir(index);
+                        } else {
                             currentIndex = index;
                             playAyah(index,true);
                         }
@@ -220,6 +235,39 @@ public class QuranTextActivity extends Activity {
             status.setText("تعذر بدء صوت الآية: "+(error.getMessage()==null?"خطأ في التشغيل":error.getMessage()));
         }
     }
+    private void showTafsir(int index){
+        if(index<0||index>=ayahs.size())return;
+        JSONObject ayah=ayahs.get(index);
+        JSONObject surahInfo=ayah.optJSONObject("surah");
+        final int surah=surahInfo==null?surahNumber:surahInfo.optInt("number",surahNumber);
+        final int local=ayah.optInt("numberInSurah",index+1);
+        final String title="تفسير الجلالين — "+names[Math.max(0,Math.min(113,surah-1))] + "، الآية " + local;
+        status.setText("جارٍ فتح التفسير...");
+        new Thread(()->{
+            final String text=TafsirStore.get(this,surah,local);
+            runOnUiThread(()->{
+                status.setText(tafsirMode?"وضع التفسير مفعّل.":"اضغط على أي آية لسماعها.");
+                android.app.AlertDialog.Builder builder=new android.app.AlertDialog.Builder(this);
+                builder.setTitle(title);
+                if(text==null||text.trim().isEmpty()){
+                    builder.setMessage("لا يوجد تفسير محفوظ لهذه الآية في النسخة المرفقة.");
+                } else {
+                    TextView body=label(text,17,AppThemeColors.text(this),false);
+                    body.setTextIsSelectable(true);
+                    body.setLineSpacing(dp(6),1f);
+                    body.setPadding(dp(16),dp(14),dp(16),dp(14));
+                    ScrollView scroller=new ScrollView(this);
+                    scroller.setBackgroundColor(AppThemeColors.surface(this));
+                    scroller.addView(body);
+                    builder.setView(scroller);
+                }
+                builder.setPositiveButton("إغلاق",null);
+                builder.setNegativeButton("سماع الآية",(dialog,which)->{currentIndex=index;playAyah(index,true);});
+                builder.show();
+            });
+        }).start();
+    }
+
     private void stopAudio(){
         autoAdvance=false;
         android.content.Intent stop=new android.content.Intent(this,RadioPlaybackService.class);

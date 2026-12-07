@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         title.setPadding(0,0,0,dp(7));
         root.addView(title);
         LinearLayout card=column();
-        card.setBackground(shape(Color.WHITE,16));
+        card.setBackground(shape(AppThemeColors.surface(this),16));
         card.setPadding(dp(8),dp(10),dp(8),dp(10));
         LinearLayout times=row();
         String[] icons={"🌅","☀️","🌤️","🌇","🌙"};
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         LinearLayout root = column();
         root.setPadding(dp(16),dp(16),dp(16),dp(28));
-        root.setBackgroundColor(Color.rgb(244,247,243));
+        root.setBackgroundColor(AppThemeColors.bg(this));
         scroll.addView(root);
 
         TextView heading = text("إعدادات الأذان",24,Color.rgb(8,48,40),true);
@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         root.addView(modeHint,matchWrap());
 
         LinearLayout duaCard = column();
-        duaCard.setBackground(shape(Color.WHITE,16));
+        duaCard.setBackground(shape(AppThemeColors.surface(this),16));
         duaCard.setPadding(dp(14),dp(12),dp(14),dp(12));
         TextView duaTitle = text("دعاء ما بعد الأذان — الشيخ محمد متولي الشعراوي",16,Color.rgb(8,48,40),true);
         duaCard.addView(duaTitle);
@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
         root.addView(duaCard,matchWrap());
 
         LinearLayout reminderAudioCard=column();
-        reminderAudioCard.setBackground(shape(Color.WHITE,16));
+        reminderAudioCard.setBackground(shape(AppThemeColors.surface(this),16));
         reminderAudioCard.setPadding(dp(14),dp(12),dp(14),dp(12));
         TextView reminderAudioTitle=text("التذكيرات الصوتية — تسجيلات الشيخ عبدالباسط",16,Color.rgb(8,48,40),true);
         reminderAudioCard.addView(reminderAudioTitle);
@@ -272,7 +272,7 @@ public class MainActivity extends Activity {
         toolsTitle.setPadding(0,dp(18),0,dp(8)); root.addView(toolsTitle);
 
         LinearLayout radioCard=column();
-        radioCard.setBackground(shape(Color.WHITE,16)); radioCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+        radioCard.setBackground(shape(AppThemeColors.surface(this),16)); radioCard.setPadding(dp(14),dp(12),dp(14),dp(12));
         TextView radioTitle=text("إذاعة القرآن الكريم",17,Color.rgb(20,55,43),true);
         TextView radioDesc=text("تشغيل البث الصوتي مباشرة من مشغل Android، دون فتح أي صفحة ويب.",13,Color.DKGRAY,false);
         radioCard.addView(radioTitle); radioCard.addView(radioDesc);
@@ -404,7 +404,7 @@ public class MainActivity extends Activity {
         addCard(root,tasbeeh);
 
         LinearLayout dhikr=column();
-        dhikr.setBackground(shape(Color.WHITE,16));dhikr.setPadding(dp(14),dp(12),dp(14),dp(12));
+        dhikr.setBackground(shape(AppThemeColors.surface(this),16));dhikr.setPadding(dp(14),dp(12),dp(14),dp(12));
         dhikr.addView(text("ذكر اليوم",17,Color.rgb(20,55,43),true));
         dhikr.addView(text("قال رسول الله ﷺ: «من قال سبحان الله وبحمده في يوم مائة مرة، حُطَّت خطاياه وإن كانت مثل زبد البحر».",15,Color.rgb(55,75,65),false));
         dhikr.addView(text("رواه البخاري ومسلم.",12,Color.rgb(120,120,120),false));
@@ -414,7 +414,7 @@ public class MainActivity extends Activity {
     private void addNativeQuranPlayer(LinearLayout root) {
         TextView section=text("استماع القرآن الكريم",18,Color.rgb(20,55,43),true);
         section.setPadding(0,dp(18),0,dp(8));root.addView(section);
-        LinearLayout card=column();card.setBackground(shape(Color.WHITE,16));card.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout card=column();card.setBackground(shape(AppThemeColors.surface(this),16));card.setPadding(dp(14),dp(12),dp(14),dp(12));
         card.addView(text("اختر القارئ والسورة، وسيعمل الصوت في مشغل Android بالخلفية دون فتح الموقع.",13,Color.DKGRAY,false));
         Spinner reciterSpinner=new Spinner(this),surahSpinner=new Spinner(this);
         reciterSpinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"جارٍ تحميل القراء..."}));
@@ -514,7 +514,7 @@ public class MainActivity extends Activity {
     private void addNativeAzkar(LinearLayout root) {
         TextView title=text("الأذكار اليومية",18,Color.rgb(20,55,43),true);
         title.setPadding(0,dp(18),0,dp(8));root.addView(title);
-        LinearLayout card=column();card.setBackground(shape(Color.WHITE,16));card.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout card=column();card.setBackground(shape(AppThemeColors.surface(this),16));card.setPadding(dp(14),dp(12),dp(14),dp(12));
         String[] categories={"أذكار الصباح","أذكار المساء","أذكار بعد الصلاة"};
         String[][][] items={
           {
@@ -574,7 +574,7 @@ public class MainActivity extends Activity {
     private void addPrayerTimesUpdater(LinearLayout root) {
         TextView title=text("مواقيت الصلاة حسب الدولة والمدينة",18,Color.rgb(20,55,43),true);
         title.setPadding(0,dp(18),0,dp(8));root.addView(title);
-        LinearLayout card=column();card.setBackground(shape(Color.WHITE,16));card.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout card=column();card.setBackground(shape(AppThemeColors.surface(this),16));card.setPadding(dp(14),dp(12),dp(14),dp(12));
         TextView hint=text("اختر الدولة والمدينة وطريقة الحساب المناسبة، وسيحفظ التطبيق المواقيت ويضبط تنبيهات الصلوات حسب التوقيت المحلي للمدينة، بما في ذلك التوقيت الصيفي والشتوي.",13,Color.DKGRAY,false);
         card.addView(hint);
         Button open=new Button(this);open.setText("اختيار الدولة والمدينة وضبط المواقيت");
@@ -587,13 +587,13 @@ public class MainActivity extends Activity {
         return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);
     }
     private void addCard(LinearLayout root, View content) {
-        LinearLayout card=column(); card.setBackground(shape(Color.WHITE,16)); card.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout card=column(); card.setBackground(shape(AppThemeColors.surface(this),16)); card.setPadding(dp(14),dp(12),dp(14),dp(12));
         card.addView(content,matchWrap());
         LinearLayout.LayoutParams lp=matchWrap(); lp.bottomMargin=dp(10); root.addView(card,lp);
     }
     private void addPrayerCard(LinearLayout root,int index) {
         String prayer=PRAYERS[index], key=KEYS[index];
-        LinearLayout card=column(); card.setBackground(shape(Color.WHITE,16)); card.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout card=column(); card.setBackground(shape(AppThemeColors.surface(this),16)); card.setPadding(dp(14),dp(12),dp(14),dp(12));
         LinearLayout.LayoutParams outer=matchWrap(); outer.bottomMargin=dp(12); root.addView(card,outer);
         LinearLayout top=row();
         TextView name=text(prayer,18,Color.rgb(20,55,43),true);

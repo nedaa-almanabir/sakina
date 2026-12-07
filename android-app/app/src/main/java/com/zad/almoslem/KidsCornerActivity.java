@@ -15,7 +15,7 @@ public class KidsCornerActivity extends Activity {
  private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_RTL);t.setLineSpacing(dp(4),1.08f);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
  private GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
  private void card(LinearLayout root,String title,String intro,String story,String[] steps,String footer){
-  LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(14),dp(13),dp(14),dp(13));box.setBackground(bg(Color.WHITE,15));
+  LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(14),dp(13),dp(14),dp(13));box.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);root.addView(box,lp);
   box.addView(text(title,18,green,true));if(intro!=null)box.addView(text(intro,13,Color.GRAY,false));
   if(story!=null){TextView st=text(story,14,Color.rgb(78,67,42),false);st.setPadding(dp(10),dp(9),dp(10),dp(9));st.setBackground(bg(Color.rgb(248,245,235),11));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(8);box.addView(st,sp);}
@@ -23,7 +23,7 @@ public class KidsCornerActivity extends Activity {
   if(footer!=null){TextView ft=text(footer,12,Color.rgb(120,120,110),false);ft.setPadding(0,dp(7),0,0);box.addView(ft);}
  }
  private void build(){
-  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(15),dp(14),dp(25));root.setBackgroundColor(Color.rgb(244,247,243));scroll.addView(root);setContentView(scroll);
+  ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(15),dp(14),dp(25));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);setContentView(scroll);
   TextView title=text("ركن الأطفال — نتعلم ونمرح",23,Color.WHITE,true);title.setGravity(Gravity.CENTER);
   TextView sub=text("نتعلم الطهارة والصلاة بالرفق والخطوات السهلة",13,Color.rgb(222,239,229),false);sub.setGravity(Gravity.CENTER);
   LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);hero.setGravity(Gravity.CENTER);hero.setPadding(dp(13),dp(18),dp(13),dp(18));hero.setBackground(bg(green,18));hero.addView(title);hero.addView(sub);root.addView(hero);
@@ -33,7 +33,7 @@ public class KidsCornerActivity extends Activity {
 
   card(root,"🤝 قصة يوسف والأمانة","قصة تربوية للأطفال من 6 إلى 10 سنوات، وليست واقعة دينية أو تاريخية منقولة.","في طريق عودته من المدرسة، وجد يوسف محفظة صغيرة بجوار الرصيف. فكر لحظة، ثم قال: هذه ليست لي، ولا يصح أن آخذها. أخبر والده، فذهبا إلى المدرسة وسلّما المحفظة إلى المعلم حتى وصلت إلى صاحبتها. فرحت الطفلة بمحفظتها، وشكر يوسف لأنه حفظ حقها.",null,"الأمانة أن تحفظ ما ليس لك، وأن ترد الحقوق إلى أصحابها ولو لم يرك أحد. إذا وجدت شيئًا ضائعًا فأخبر شخصًا بالغًا موثوقًا.");
   card(root,"🌷 قصة مريم والأمانة","قصة تربوية من صياغة الموقع، مناسبة للأعمار من 6 إلى 10 سنوات.","وجدت مريم قلمًا جميلًا في ساحة المدرسة، فأعجبها وأرادت الاحتفاظ به. لكنها تذكرت أن الأمانة أن نرد الحقوق إلى أصحابها، فسألت معلمتها حتى عرفت صاحبة القلم وأعادته إليها. فرحت زميلتها، وشكرتها المعلمة على صدقها.",null,"الأمانة ليست في الأشياء الكبيرة فقط؛ بل في كل حق صغير، والصدق يجعل صاحبه موثوقًا.");
-  LinearLayout quiz= new LinearLayout(this);quiz.setOrientation(LinearLayout.VERTICAL);quiz.setPadding(dp(14),dp(13),dp(14),dp(13));quiz.setBackground(bg(Color.WHITE,15));
+  LinearLayout quiz= new LinearLayout(this);quiz.setOrientation(LinearLayout.VERTICAL);quiz.setPadding(dp(14),dp(13),dp(14),dp(13));quiz.setBackground(bg(AppThemeColors.surface(this),15));
   LinearLayout.LayoutParams qlp=new LinearLayout.LayoutParams(-1,-2);qlp.bottomMargin=dp(12);root.addView(quiz,qlp);
   quiz.addView(text("⭐ اختبر معلوماتك يا بطل",18,green,true));
   quiz.addView(text("ثلاثة أسئلة بسيطة، اختر الإجابة الصحيحة وتعرّف على نتيجتك.",13,Color.GRAY,false));

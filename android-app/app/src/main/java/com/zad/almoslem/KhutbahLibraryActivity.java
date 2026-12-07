@@ -85,7 +85,7 @@ public class KhutbahLibraryActivity extends Activity {
     private void base(String title, String subtitle) {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16),dp(16),dp(16),dp(28)); root.setBackgroundColor(Color.rgb(244,247,243));
+        root.setPadding(dp(16),dp(16),dp(16),dp(28)); root.setBackgroundColor(AppThemeColors.bg(this));
         scroll.addView(root); setContentView(scroll);
         TextView heading = label(title,24,Color.WHITE,true); heading.setGravity(Gravity.CENTER);
         TextView sub = label(subtitle,13,Color.rgb(222,239,229),false); sub.setGravity(Gravity.CENTER);
@@ -100,7 +100,7 @@ public class KhutbahLibraryActivity extends Activity {
         countView.setPadding(0,dp(14),0,dp(8)); root.addView(countView);
         search = new EditText(this); search.setSingleLine(true); search.setText(query);
         search.setHint("ابحث بعنوان الخطبة"); search.setTextSize(15);
-        search.setPadding(dp(12),dp(10),dp(12),dp(10)); search.setBackground(bg(Color.WHITE,12));
+        search.setPadding(dp(12),dp(10),dp(12),dp(10)); search.setBackground(bg(AppThemeColors.surface(this),12));
         root.addView(search);
         list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.topMargin=dp(12); root.addView(list,lp);
@@ -122,7 +122,7 @@ public class KhutbahLibraryActivity extends Activity {
             if(!matchesText)continue;
             if(!"الكل".equals(selectedCategory)&&!selectedCategory.equals(cat))continue;
             LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(14),dp(12),dp(14),dp(12)); card.setBackground(bg(Color.WHITE,15));
+            card.setPadding(dp(14),dp(12),dp(14),dp(12)); card.setBackground(bg(AppThemeColors.surface(this),15));
             TextView t=label(title,18,ink,true); card.addView(t);
             TextView meta=label(cat+(date.isEmpty()?"":"  •  "+date),12,Color.rgb(105,120,110),false);
             meta.setPadding(0,dp(5),0,0); card.addView(meta);
