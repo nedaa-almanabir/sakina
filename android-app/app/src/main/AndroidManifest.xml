@@ -54,7 +54,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/quran_widget_info" />
         </receiver>
         <service android:name=".QuranTileService" android:label="استماع القرآن" android:icon="@drawable/ic_launcher_round" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
-        <service android:name=".RadioPlaybackService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".RadioPlaybackService" android:exported="true" android:stopWithTask="false" android:foregroundServiceType="mediaPlayback"><intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter></service>
         <service android:name=".AdhanPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".ReminderAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".RamadanAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />

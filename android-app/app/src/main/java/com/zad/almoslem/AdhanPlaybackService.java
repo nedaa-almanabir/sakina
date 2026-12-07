@@ -127,7 +127,9 @@ public class AdhanPlaybackService extends Service {
             stopSelf(startId);
             return START_NOT_STICKY;
         }
-        getSharedPreferences("zad_reminders", MODE_PRIVATE).edit().putBoolean("adhan_active", true).apply();
+        getSharedPreferences("zad_reminders", MODE_PRIVATE).edit()
+                .putBoolean("adhan_active", true)
+                .putLong("adhan_started_at", System.currentTimeMillis()).apply();
         ReminderAudioService.stop(this);
         RamadanAudioService.pauseForAdhan(this);
         // Keep the current radio/Quran player alive and pause it until the adhan finishes.
@@ -487,6 +489,12 @@ public class AdhanPlaybackService extends Service {
 
     @Override public void onDestroy() {
         stopPlayerOnly();
+        // If the system destroys this service before the adhan finishes (screen off,
+        // process trim), the handshake flag must not stay set: a stale flag would keep
+        // every later Quran or radio stream paused.
+        getSharedPreferences("zad_reminders", MODE_PRIVATE).edit()
+                .putBoolean("adhan_active", false).remove("adhan_started_at").apply();
+        resumeBackgroundAudioAfterAdhan();
         super.onDestroy();
     }
 

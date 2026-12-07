@@ -11,6 +11,12 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession;
+import androidx.media3.session.MediaSessionService;
+import androidx.media3.session.MediaNotification;
+import androidx.media3.session.CommandButton;
+import com.google.common.collect.ImmutableList;
+import androidx.core.app.NotificationCompat;
+import androidx.core.graphics.drawable.IconCompat;
 import android.net.Uri;
 import android.os.*;
 import java.io.IOException;
@@ -22,9 +28,14 @@ import java.util.Set;
 import java.util.HashMap;
 import java.util.Map;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.hls.HlsMediaSource;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.session.SessionResult;
 
-public class RadioPlaybackService extends Service {
+public class RadioPlaybackService extends MediaSessionService {
     public static final String ACTION_PLAY="com.zad.almoslem.PLAY_RADIO";
     public static final String ACTION_STOP="com.zad.almoslem.STOP_RADIO";
     public static final String ACTION_TOGGLE="com.zad.almoslem.TOGGLE_RADIO";
@@ -42,6 +53,19 @@ public class RadioPlaybackService extends Service {
     private static final int NOTIFICATION=7410;
     private ExoPlayer player;
     private MediaSession mediaSession;
+    private boolean playerPrepared;
+    private boolean listenerAttached;
+    private int consecutiveSkips;
+    private int playbackStartIndex;
+    private String currentUrl;
+    // Stations the notification and lock screen can move between with next/previous.
+    private static final String[][] RADIO_STATIONS = new String[][]{
+            {"https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8", "إذاعة القرآن الكريم من القاهرة", "egypt"},
+            {"https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8", "إذاعة القرآن الكريم السعودية", "saudi"},
+            {"https://qurango.net/radio/tarateel", "إذاعة الترتيل", "tarateel"},
+            {"https://qurango.net/radio/mishary_alafasi", "إذاعة مشاري العفاسي", "mishary"},
+            {"https://stream.radiojar.com/8s5u5tpdtwzuv", "إذاعة القرآن الكريم من نابلس", "palestine"}
+    };
     private PowerManager.WakeLock playbackWakeLock;
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
@@ -54,9 +78,23 @@ public class RadioPlaybackService extends Service {
     private ArrayList<String> duaQueueLocalPaths = new ArrayList<>();
 
     @Override public int onStartCommand(Intent intent,int flags,int startId) {
+        // Let Media3 handle hardware and Bluetooth media-button intents first.
+        super.onStartCommand(intent, flags, startId);
         // A newly selected stream must also remain paused if playback is started during adhan.
-        if (getSharedPreferences("zad_reminders", MODE_PRIVATE).getBoolean("adhan_active", false))
-            adhanPauseRequested = true;
+        android.content.SharedPreferences reminderPrefs = getSharedPreferences("zad_reminders", MODE_PRIVATE);
+        if (reminderPrefs.getBoolean("adhan_active", false)) {
+            // The adhan flag is a handshake with AdhanPlaybackService. If that service was
+            // killed before it could clear the flag, trusting it forever would leave every
+            // later stream silently paused. Only honour it while an adhan can still be running.
+            long adhanStartedAt = reminderPrefs.getLong("adhan_started_at", 0L);
+            boolean adhanStale = adhanStartedAt <= 0L || System.currentTimeMillis() - adhanStartedAt > 10L * 60L * 1000L;
+            if (adhanStale) {
+                reminderPrefs.edit().putBoolean("adhan_active", false).remove("adhan_started_at").apply();
+                android.util.Log.i("ZadAlmoslem", "Cleared a stale adhan flag before starting playback");
+            } else {
+                adhanPauseRequested = true;
+            }
+        }
         if(intent!=null && ACTION_STOP.equals(intent.getAction())) { stopRadio(); return START_NOT_STICKY; }
         if(intent!=null && (ACTION_PREVIOUS.equals(intent.getAction()) || ACTION_NEXT.equals(intent.getAction()))) {
             if(player!=null){skipPlayback(ACTION_NEXT.equals(intent.getAction()));return START_STICKY;}
@@ -350,7 +388,8 @@ public class RadioPlaybackService extends Service {
         }
     }
     private void play(String url,File localFile) {
-        releasePlayer();
+        currentUrl = url;
+        resetForNewMedia();
         try {
             String activeKind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "");
             String station = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("radio_station", "");
@@ -379,16 +418,12 @@ public class RadioPlaybackService extends Service {
                     .setAllowCrossProtocolRedirects(true)
                     .setConnectTimeoutMs(20000)
                     .setReadTimeoutMs(45000);
-            player = new ExoPlayer.Builder(this)
-                    .setMediaSourceFactory(new DefaultMediaSourceFactory(httpFactory))
-                    .setWakeMode(C.WAKE_MODE_NETWORK)
-                    .build();
-            // Publish native Android media controls for the lock screen and system UI.
-            mediaSession = new MediaSession.Builder(this, player).build();
+            ensurePlayer();
             player.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
                     .setUsage(androidx.media3.common.C.USAGE_MEDIA)
                     .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
                     .build(), false);
+            if (!listenerAttached) { listenerAttached = true;
             player.addListener(new Player.Listener() {
                 @Override public void onPlaybackStateChanged(int state) {
                     if (state == Player.STATE_ENDED && "quran_ayah".equals(getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", ""))) {
@@ -410,6 +445,7 @@ public class RadioPlaybackService extends Service {
                         getSharedPreferences("zad_audio", MODE_PRIVATE).edit().putBoolean("radio_ready", false).apply();
                         updateRadioNotification(playbackTitle(), "جارٍ الاتصال بالبث...");
                     } else if (state == Player.STATE_READY) {
+                        consecutiveSkips = 0;
                         String active = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "");
                         if ("radio".equals(active)) {
                             if (startupTimeout != null) playbackHandler.removeCallbacks(startupTimeout);
@@ -428,6 +464,20 @@ public class RadioPlaybackService extends Service {
                 }
                 @Override public void onMediaItemTransition(MediaItem mediaItem,int reason){
                     String active=getSharedPreferences("zad_audio",MODE_PRIVATE).getString("active_kind","");
+                    if("radio".equals(active)&&mediaItem!=null&&player!=null){
+                        // Next or previous moved to another station; keep the saved state in step.
+                        int index=player.getCurrentMediaItemIndex();
+                        if(index>=0&&index<RADIO_STATIONS.length){
+                            getSharedPreferences("zad_audio",MODE_PRIVATE).edit()
+                                    .putString("radio_station",RADIO_STATIONS[index][2])
+                                    .putString("radio_title",RADIO_STATIONS[index][1])
+                                    .putString("stream_url",RADIO_STATIONS[index][0])
+                                    .putString("stream_local_path","")
+                                    .putBoolean("radio_ready",false).apply();
+                            updateRadioNotification(RADIO_STATIONS[index][1],"انتقل البث إلى المحطة التالية");
+                        }
+                        return;
+                    }
                     if(mediaItem!=null && ("dua".equals(active)||"nasheed".equals(active)||"quran_ayah".equals(active))){
                         String title=mediaItem.mediaId==null?("nasheed".equals(active)?"الابتهالات الدينية":("quran_ayah".equals(active)?"القرآن الكريم":"الأدعية الصوتية")):mediaItem.mediaId;
                         getSharedPreferences("zad_audio",MODE_PRIVATE).edit().putString("radio_title",title).apply();
@@ -449,45 +499,27 @@ public class RadioPlaybackService extends Service {
                             (error.getMessage() == null ? error.toString() : error.getMessage());
                     String failedKind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "");
                     // A bad or removed recording must not kill the rest of the sheikh playlist.
-                    if ("nasheed".equals(failedKind) && player != null && player.hasNextMediaItem()) {
-                        android.util.Log.w("ZadAlmoslem", "Skipping unavailable ibtihal and trying the next track: " + detail);
+                    if (("nasheed".equals(failedKind) || "dua".equals(failedKind) || "quran_ayah".equals(failedKind) || "radio".equals(failedKind))
+                            && player != null && player.hasNextMediaItem() && consecutiveSkips < 5) {
+                        consecutiveSkips++;
+                        android.util.Log.w("ZadAlmoslem", "Skipping unavailable track and trying the next one: " + detail);
                         player.seekToNextMediaItem();
                         player.prepare();
                         if (!adhanPauseRequested && requestAudioFocus()) player.play();
-                        updateRadioNotification(playbackTitle(), "تعذر هذا التسجيل؛ جارٍ تشغيل الابتهال التالي");
+                        updateRadioNotification(playbackTitle(), "تعذر هذا التسجيل؛ جارٍ تشغيل المقطع التالي");
                         return;
                     }
                     getSharedPreferences("zad_audio", MODE_PRIVATE).edit()
                             .putBoolean("radio_ready", false).putBoolean("radio_playing", false)
                             .putString("radio_last_error", detail).apply();
                     QuranHomeWidget.refreshAll(RadioPlaybackService.this);
-                    android.util.Log.e("ZadAlmoslem", "Audio playback failed: " + url, error);
+                    android.util.Log.e("ZadAlmoslem", "Audio playback failed: " + currentUrl, error);
                     showRadioFailure(detail);
                     try { if (player != null) player.stop(); } catch (Exception ignored) {}
                 }
             });
-            Uri source = localFile != null ? Uri.fromFile(localFile) : Uri.parse(url);
-            boolean hls = localFile == null && url != null && url.toLowerCase().contains(".m3u8");
-            // Keep explicit MIME selection for HLS playlists only. Progressive radio
-            // streams may be MP3, AAC, or ICY-wrapped; let Media3 sniff the response
-            // instead of forcing every non-HLS station to be parsed as audio/mpeg.
-            MediaItem item = hls
-                    ? new MediaItem.Builder().setUri(source).setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8).build()
-                    : MediaItem.fromUri(source);
-            if(("dua".equals(activeKind)||"nasheed".equals(activeKind)||"quran_ayah".equals(activeKind))&&!duaQueueUrls.isEmpty()){
-                ArrayList<MediaItem> playlist=new ArrayList<>();
-                for(int i=0;i<duaQueueUrls.size();i++){
-                    String itemPath=i<duaQueueLocalPaths.size()?duaQueueLocalPaths.get(i):"";
-                    File itemLocal=itemPath==null||itemPath.isEmpty()?null:(isAllowedDuaLocalFile(itemPath)?new File(itemPath):null);
-                    Uri itemUri=itemLocal!=null?Uri.fromFile(itemLocal):Uri.parse(duaQueueUrls.get(i));
-                    String itemTitle=i<duaQueueTitles.size()?duaQueueTitles.get(i):("quran_ayah".equals(activeKind)?"القرآن الكريم":"دعاء");
-                    playlist.add(new MediaItem.Builder().setUri(itemUri).setMediaId(itemTitle).build());
-                }
-                player.setMediaItems(playlist,0,0L);
-            }else{
-                player.setMediaItem(item);
             }
-            player.prepare();
+            setSourcesFor(activeKind, url, localFile, httpFactory);
             if (adhanPauseRequested) {
                 positionBeforeAdhan = 0L;
                 resumeAfterAdhan = true;
@@ -526,6 +558,239 @@ public class RadioPlaybackService extends Service {
             stopRadio();
         }
     }
+    @Override public void onCreate() {
+        super.onCreate();
+        createChannel();
+        ensurePlayer();
+        mediaSession = new MediaSession.Builder(this, player)
+                .setCallback(new SessionCallback())
+                .setSessionActivity(openAppIntent())
+                .build();
+        setMediaNotificationProvider(new RadioNotificationProvider());
+    }
+
+    // Media3 asks for the session every time a controller (system UI, lock screen,
+    // Bluetooth, Android Auto) connects. Returning the same session is what lets
+    // playback continue and stay controllable after the app leaves the foreground.
+    @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) {
+        return mediaSession;
+    }
+
+    private void ensurePlayer() {
+        if (player != null) return;
+        player = new ExoPlayer.Builder(this)
+                .setWakeMode(C.WAKE_MODE_NETWORK)
+                // Per-ayah Quran audio arrives as many small files; a deeper buffer keeps
+                // playback continuous when the connection hiccups between them.
+                .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(30000, 120000, 2500, 5000)
+                        .setPrioritizeTimeOverSizeThresholds(true)
+                        .build())
+                .build();
+        player.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build(), false);
+        // Pause when wired headphones are unplugged or a Bluetooth headset drops.
+        player.setHandleAudioBecomingNoisy(true);
+    }
+
+    private void resetForNewMedia() {
+        if (startupTimeout != null) { playbackHandler.removeCallbacks(startupTimeout); startupTimeout = null; }
+        abandonAudioFocus();
+        setPlaybackWakeLock(false);
+        try { if (player != null) { player.stop(); player.clearMediaItems(); } } catch (Exception ignored) {}
+    }
+
+    private PendingIntent openAppIntent() {
+        String kind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "radio");
+        Class<?> destination = "dua".equals(kind) ? DuaActivity.class :
+                ("quran_ayah".equals(kind) ? QuranTextActivity.class : ("quran".equals(kind) ? QuranListeningActivity.class :
+                "ruqyah".equals(kind) ? RuqyahActivity.class : RadioActivity.class));
+        Intent open = new Intent(this, destination);
+        open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(this, 7411, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private DefaultHttpDataSource.Factory httpFactoryFor(String activeKind, String station, String firstUrl) {
+        Map<String, String> requestHeaders = new HashMap<>();
+        requestHeaders.put("Accept", "*/*");
+        if ("radio".equals(activeKind) && "saudi".equals(station)) {
+            requestHeaders.put("Referer", "https://radioplus.sba.sa/");
+            requestHeaders.put("Origin", "https://radioplus.sba.sa");
+        } else if ("radio".equals(activeKind) && "palestine".equals(station)) {
+            requestHeaders.put("Icy-MetaData", "1");
+            requestHeaders.put("Referer", "https://quran-radio.com/");
+        } else if ("nasheed".equals(activeKind)) {
+            if (firstUrl != null && firstUrl.contains("nourelquran.com")) {
+                requestHeaders.put("Referer", "https://www.nourelquran.com/");
+                requestHeaders.put("Origin", "https://www.nourelquran.com");
+            } else if (firstUrl != null && firstUrl.contains("archive.org")) {
+                requestHeaders.put("Referer", "https://archive.org/");
+            }
+        } else if ("ruqyah".equals(activeKind)) {
+            requestHeaders.put("Referer", "https://archive.org/");
+        }
+        return new DefaultHttpDataSource.Factory()
+                .setUserAgent("Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 ZadAlmoslem")
+                .setDefaultRequestProperties(requestHeaders)
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(20000)
+                .setReadTimeoutMs(45000);
+    }
+
+    private MediaSource buildSource(String url, File localFile, String title, DataSource.Factory factory) {
+        Uri uri = localFile != null ? Uri.fromFile(localFile) : Uri.parse(url);
+        MediaItem item = new MediaItem.Builder()
+                .setUri(uri)
+                .setMediaMetadata(new MediaMetadata.Builder()
+                        .setTitle(title == null ? playbackTitle() : title)
+                        .setArtist("نداء – صلاة وذكر وقرآن")
+                        .setArtworkUri(Uri.parse("android.resource://com.zad.almoslem/drawable/ic_launcher_round"))
+                        .build())
+                .build();
+        // Keep explicit MIME selection for HLS playlists only. Progressive radio streams
+        // may be MP3, AAC or ICY-wrapped; let Media3 sniff the response instead.
+        if (localFile == null && url != null && url.toLowerCase().contains(".m3u8")) {
+            return new HlsMediaSource.Factory(factory).createMediaSource(item);
+        }
+        return localFile != null
+                ? new DefaultMediaSourceFactory(this).createMediaSource(item)
+                : new DefaultMediaSourceFactory(factory).createMediaSource(item);
+    }
+
+    private void setSourcesFor(String activeKind, String url, File localFile, DefaultHttpDataSource.Factory httpFactory) {
+        ArrayList<MediaSource> sources = new ArrayList<>();
+        playbackStartIndex = 0;
+        if ("radio".equals(activeKind)) {
+            // The whole station list is one queue, so next and previous in the
+            // notification and on the lock screen move between stations.
+            int start = 0;
+            for (int i = 0; i < RADIO_STATIONS.length; i++) if (RADIO_STATIONS[i][0].equals(url)) start = i;
+            for (String[] stationDef : RADIO_STATIONS) {
+                sources.add(buildSource(stationDef[0], null, stationDef[1], httpFactoryFor(activeKind, stationDef[2], stationDef[0])));
+            }
+            playbackStartIndex = start;
+        } else if (("dua".equals(activeKind) || "nasheed".equals(activeKind) || "quran_ayah".equals(activeKind)) && !duaQueueUrls.isEmpty()) {
+            for (int i = 0; i < duaQueueUrls.size(); i++) {
+                String itemPath = i < duaQueueLocalPaths.size() ? duaQueueLocalPaths.get(i) : "";
+                File itemLocal = itemPath == null || itemPath.isEmpty() ? null : (isAllowedDuaLocalFile(itemPath) ? new File(itemPath) : null);
+                String itemTitle = i < duaQueueTitles.size() ? duaQueueTitles.get(i) : ("quran_ayah".equals(activeKind) ? "القرآن الكريم" : "دعاء");
+                sources.add(buildSource(duaQueueUrls.get(i), itemLocal, itemTitle, httpFactory));
+            }
+        } else {
+            sources.add(buildSource(url, localFile, playbackTitle(), httpFactory));
+        }
+        player.setMediaSources(sources, playbackStartIndex, 0L);
+        player.prepare();
+    }
+
+    // Exposes transport commands to anything outside the app: the notification,
+    // the lock screen, Bluetooth headsets and Android Auto.
+    private final class SessionCallback implements MediaSession.Callback {
+        @Override public MediaSession.ConnectionResult onConnect(MediaSession session, MediaSession.ControllerInfo controllerInfo) {
+            Player.Commands commands = session.getPlayer().getAvailableCommands().buildUpon()
+                    .add(Player.COMMAND_PLAY_PAUSE)
+                    .add(Player.COMMAND_STOP)
+                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .build();
+            return new MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailablePlayerCommands(commands)
+                    .build();
+        }
+        @Override public int onPlayerCommandRequest(MediaSession session, MediaSession.ControllerInfo controllerInfo, int command) {
+            if (command == Player.COMMAND_STOP) {
+                playbackHandler.post(RadioPlaybackService.this::stopRadio);
+                return SessionResult.RESULT_SUCCESS;
+            }
+            if (command == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) {
+                playbackHandler.post(() -> skipPlayback(true));
+                return SessionResult.RESULT_SUCCESS;
+            }
+            if (command == Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM) {
+                playbackHandler.post(() -> skipPlayback(false));
+                return SessionResult.RESULT_SUCCESS;
+            }
+            return SessionResult.RESULT_SUCCESS;
+        }
+    }
+
+    private boolean hasQuranNeighbour(boolean forward) {
+        android.content.SharedPreferences p = getSharedPreferences("zad_audio", MODE_PRIVATE);
+        String list = p.getString("last_quran_surah_list", "");
+        int current = p.getInt("last_quran_surah_id", 0);
+        if (list == null || list.isEmpty() || current < 1) return false;
+        int previous = -1, next = -1;
+        for (String part : list.split(",")) {
+            int id;
+            try { id = Integer.parseInt(part.trim()); } catch (Exception e) { continue; }
+            if (id < 1 || id > 114 || id == current) continue;
+            if (id < current && (previous < 0 || id > previous)) previous = id;
+            if (id > current && (next < 0 || id < next)) next = id;
+        }
+        return forward ? next > 0 : previous > 0;
+    }
+
+    private boolean canSkip(boolean forward) {
+        if (player == null) return false;
+        String kind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "");
+        if ("quran".equals(kind)) return hasQuranNeighbour(forward);
+        return forward
+                ? player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                : player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM);
+    }
+
+    // One notification, owned by the media session, with the same controls as the lock screen.
+    private final class RadioNotificationProvider implements MediaNotification.Provider {
+        @Override public MediaNotification createNotification(MediaSession session, ImmutableList<CommandButton> customLayout,
+                MediaNotification.ActionFactory actionFactory, MediaNotification.Provider.Callback onNotificationChanged) {
+            Player p = session.getPlayer();
+            boolean playing = p.getPlayWhenReady() && p.getPlaybackState() != Player.STATE_ENDED;
+            NotificationCompat.Builder b = new NotificationCompat.Builder(RadioPlaybackService.this, CHANNEL)
+                    .setSmallIcon(android.R.drawable.ic_media_play)
+                    .setContentTitle(playbackTitle())
+                    .setContentText(p.getPlaybackState() == Player.STATE_BUFFERING ? "جارٍ الاتصال بالبث..."
+                            : (playing ? "يعمل الآن" : "متوقف مؤقتًا"))
+                    .setContentIntent(openAppIntent())
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                    .setPriority(NotificationCompat.PRIORITY_LOW);
+            boolean hasPrevious = canSkip(false), hasNext = canSkip(true);
+            ArrayList<Integer> compact = new ArrayList<>();
+            if (hasPrevious) {
+                compact.add(compact.size());
+                b.addAction(actionFactory.createMediaAction(session,
+                        IconCompat.createWithResource(RadioPlaybackService.this, android.R.drawable.ic_media_previous),
+                        "السابق", Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM));
+            }
+            compact.add(compact.size());
+            b.addAction(actionFactory.createMediaAction(session,
+                    IconCompat.createWithResource(RadioPlaybackService.this, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play),
+                    playing ? "إيقاف مؤقت" : "استئناف", Player.COMMAND_PLAY_PAUSE));
+            if (hasNext) {
+                compact.add(compact.size());
+                b.addAction(actionFactory.createMediaAction(session,
+                        IconCompat.createWithResource(RadioPlaybackService.this, android.R.drawable.ic_media_next),
+                        "التالي", Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM));
+            }
+            compact.add(compact.size());
+            b.addAction(actionFactory.createMediaAction(session,
+                    IconCompat.createWithResource(RadioPlaybackService.this, android.R.drawable.ic_menu_close_clear_cancel),
+                    "إيقاف", Player.COMMAND_STOP));
+            int[] compactView = new int[Math.min(3, compact.size())];
+            for (int i = 0; i < compactView.length; i++) compactView[i] = compact.get(i);
+            b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
+                    .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token.fromToken(session.getPlatformToken()))
+                    .setShowActionsInCompactView(compactView));
+            return new MediaNotification(NOTIFICATION, b.build());
+        }
+        @Override public boolean handleCustomCommand(MediaSession session, String action, Bundle extras) { return false; }
+    }
+
     private void handleAudioFocusChange(int focusChange) {
         if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
             if (player != null && resumeOnAudioFocusGain && !adhanPauseRequested) {
@@ -536,8 +801,18 @@ public class RadioPlaybackService extends Service {
             }
             return;
         }
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS ||
-                focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            // Permanent loss: another app took the audio for good. Stop playing and do
+            // not come back on our own; the user decides when to resume.
+            resumeOnAudioFocusGain = false;
+            if (player != null && player.getPlayWhenReady()) {
+                player.pause();
+                android.util.Log.i("ZadAlmoslem", "Audio stopped after permanent audio focus loss");
+            }
+            getSharedPreferences("zad_audio", MODE_PRIVATE).edit().putBoolean("waiting_for_audio_focus", false).apply();
+            return;
+        }
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
                 focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
             if (player != null && player.getPlayWhenReady()) {
                 if (!adhanPauseRequested) resumeOnAudioFocusGain = true;
@@ -650,6 +925,10 @@ public class RadioPlaybackService extends Service {
 
     private void updateRadioNotification(String title, String message) {
         try {
+            // While a media session exists the notification belongs to Media3, which keeps
+            // it in step with the player. Posting a second copy here would make the two
+            // fight over the same notification id.
+            if (mediaSession != null) return;
             Notification n = buildPlaybackNotification(title, message);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.notify(NOTIFICATION, n);
@@ -722,7 +1001,7 @@ public class RadioPlaybackService extends Service {
     }
     private void stopRadio() { adhanPauseRequested=false; pausedForAdhan=false; resumeAfterAdhan=false; getSharedPreferences("zad_audio",MODE_PRIVATE).edit().putBoolean("radio_playing",false).putBoolean("radio_ready",false).putString("active_kind","").putString("radio_title","").remove("stream_url").remove("stream_local_path").remove("dua_queue_urls").remove("dua_queue_titles").remove("dua_queue_local_paths")
         .remove("nasheed_queue_urls").remove("nasheed_queue_titles").remove("nasheed_queue_local_paths")
-        .putBoolean("radio_paused",false).putBoolean("waiting_for_audio_focus",false).apply(); QuranHomeWidget.refreshAll(this); releasePlayer(); stopForeground(true); stopSelf(); }
+        .putBoolean("radio_paused",false).putBoolean("waiting_for_audio_focus",false).apply(); QuranHomeWidget.refreshAll(this); resetForNewMedia(); stopForeground(true); stopSelf(); }
     @Override public void onTaskRemoved(Intent rootIntent) {
         // Keep the user-started media session visible when the app is swiped from Recents.
         android.content.SharedPreferences saved = getSharedPreferences("zad_audio", MODE_PRIVATE);
