@@ -1,0 +1,24 @@
+name: Clear old content
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove every tracked file except .git
+        run: |
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          ls -A
+      - name: Commit and push
+        run: |
+          git config user.name "nedaa-almanabir"
+          git config user.email "tamer_elsadek@ymail.com"
+          git add -A
+          git commit -m "Clear old site content before the app download page"
+          git push
