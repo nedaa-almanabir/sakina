@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-if(!['anatito23-lang.github.io','zad-almoslem.github.io'].includes(location.hostname))return;
+if(!['anatito23-lang.github.io','zad-almoslem.github.io','nedaa-almanabir.github.io'].includes(location.hostname))return;
 document.documentElement.classList.add('zad-public-website');
 document.body.classList.add('zad-public-website');
 const selectors=[

@@ -999,7 +999,7 @@ body.zad-public-website main.wrap{padding-bottom:110px!important}
 </head>
 <body>
 <script>
-(function(){if(['anatito23-lang.github.io','zad-almoslem.github.io'].includes(location.hostname)){document.body.classList.add('zad-public-website');}})();
+(function(){if(['anatito23-lang.github.io','zad-almoslem.github.io','nedaa-almanabir.github.io'].includes(location.hostname)){document.body.classList.add('zad-public-website');}})();
 </script>
 <header class="hero">
   <div class="azhar-architecture-art" aria-hidden="true">
@@ -2606,7 +2606,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", () => naviga
 <script src="./app-pages.js?v=20261124-prayer-ramadan-layout-v1"></script>
 <script id="zad-public-site-final-guard">
 (function(){
- if(!['anatito23-lang.github.io','zad-almoslem.github.io'].includes(location.hostname))return;
+ if(!['anatito23-lang.github.io','zad-almoslem.github.io','nedaa-almanabir.github.io'].includes(location.hostname))return;
  document.documentElement.classList.add('zad-public-website');
  document.body.classList.add('zad-public-website');
  const removeSelectors=[
@@ -2682,7 +2682,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", () => naviga
 
 <script id="zad-web-tabs-repair-20261122">
 (function(){
- if(!['anatito23-lang.github.io','zad-almoslem.github.io'].includes(location.hostname))return;
+ if(!['anatito23-lang.github.io','zad-almoslem.github.io','nedaa-almanabir.github.io'].includes(location.hostname))return;
  const links=()=>Array.from(document.querySelectorAll('.top nav a[href^="#"],.zad-web-shortcuts a[href^="#"]'));
  function markActive(){const id=decodeURIComponent(location.hash.slice(1));links().forEach(a=>{if(a.getAttribute('href')==='#'+id){a.setAttribute('aria-current','location');a.classList.add('is-current-tab');}else{a.removeAttribute('aria-current');a.classList.remove('is-current-tab');}});}
  document.addEventListener('click',function(event){const origin=event.target;const link=origin&&typeof origin.closest==='function'?origin.closest('.top nav a[href^="#"],.zad-web-shortcuts a[href^="#"]'):null;if(!link)return;const id=decodeURIComponent((link.getAttribute('href')||'').slice(1)),target=document.getElementById(id);if(!target)return;event.preventDefault();if(location.hash!=='#'+id)history.pushState({section:id},'','#'+id);const root=document.documentElement;const oldBehavior=root.style.scrollBehavior;root.style.scrollBehavior='auto';const top=Math.max(0,target.getBoundingClientRect().top+window.scrollY-12);window.scrollTo(0,top);root.style.scrollBehavior=oldBehavior;markActive();},true);
@@ -2692,7 +2692,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", () => naviga
 
 <script id="zad-website-managed-tabs-20261122">
 (function(){
- if(!['anatito23-lang.github.io','zad-almoslem.github.io'].includes(location.hostname))return;
+ if(!['anatito23-lang.github.io','zad-almoslem.github.io','nedaa-almanabir.github.io'].includes(location.hostname))return;
  const main=document.querySelector("main.wrap");if(!main)return;
  const kindNames={articles:"خواطر ومقالات",stories:"قصص",biographies:"سير وتراجم",hadith:"أحاديث نبوية",azkar:"أذكار وأدعية",khutbah:"خطب ومواعظ",quran:"آيات وتدبر",general:"محتوى إيماني"};
  const sectionTargets={hadith:"hadith-dua",azkar:"azkar",khutbah:"khutbahs",quran:"quran"};
@@ -2772,7 +2772,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", () => naviga
 
 <script id="zad-site-content-renderer-20261122">
 (function(){
- if(!['zad-almoslem.github.io','anatito23-lang.github.io'].includes(location.hostname))return;
+ if(!['zad-almoslem.github.io','anatito23-lang.github.io','nedaa-almanabir.github.io'].includes(location.hostname))return;
  const sectionNames={calendar:"التقويم الشهري",nasheed:"الإنشاد الديني والابتهالات",ruqyah:"الرقية الشرعية","radio-egypt":"إذاعة القرآن الكريم",azkar:"الأذكار اليومية","books-library":"مكتبة الكتب الإسلامية","hadith-dua":"الحديث الشريف",duas:"الأدعية","daily-wird":"وردي اليومي","qalbi-itmaann":"قلبي اطمأن",library:"المكتبة الإيمانية",khawatir:"الخواطر","friday-live":"بث خطبة الجمعة",khutbahs:"خطب الجمعة",shaaraawi:"خواطر الشعراوي","islamic-knowledge":"زاد العلم والإيمان",ramadan:"زادك في رمضان"};
  const cfg={apiKey:"AIzaSyAezfJxlPIlreW_iKuCmk7skF5eQ59nC2s",authDomain:"zad-almoslem.firebaseapp.com",projectId:"zad-almoslem",storageBucket:"zad-almoslem.firebasestorage.app",messagingSenderId:"138327285052",appId:"1:138327285052:web:2024f2f17aba593fa2d239"};
  const escId=/^[A-Za-z][A-Za-z0-9_-]{0,59}$/;

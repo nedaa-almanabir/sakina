@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), main=document.querySelector('main.wrap'), header=document.querySelector('header.hero');
 const nativeApp=!!(window.ZadAndroid&&typeof window.ZadAndroid.isNativeApp==='function'&&window.ZadAndroid.isNativeApp());
 const onRamadanPage=/(?:^|\/)ramadan\.html$/.test(location.pathname);
-const publicWebsite=['anatito23-lang.github.io','zad-almoslem.github.io'].includes(location.hostname);
+const publicWebsite=['anatito23-lang.github.io','zad-almoslem.github.io','nedaa-almanabir.github.io'].includes(location.hostname);
 if(!nativeApp || publicWebsite){
  const heroContent=document.querySelector('.hero-content');
  if(heroContent&&!document.getElementById('zadInstallAppBanner')){
