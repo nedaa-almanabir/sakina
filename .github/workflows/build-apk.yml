@@ -253,7 +253,7 @@ jobs:
         run: |
           set -euo pipefail
           APK="out/app-release.apk"
-          EXPECTED="A9747756A91739286EBDD054E0A2F4DF4F23E26051D4E5125DB3889FF1063DA7"
+          EXPECTED="EC7D60EF9911DEA72190BB4A146D07E2EF39A126159F0316345C8C87FE247ECF"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$APKSIGNER" verify --print-certs "$APK" > /tmp/certs.txt
           cat /tmp/certs.txt
