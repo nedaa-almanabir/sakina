@@ -1,7 +1,7 @@
 {
-  "versionCode": 41,
-  "versionName": "3.3.29",
+  "versionCode": 48,
+  "versionName": "3.4.2",
   "apkUrl": "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk",
   "downloadPage": "https://nedaa-almanabir.github.io/sakina/",
-  "notes": "تشغيل الصوت في الخلفية بعد إصلاح إيقاف الصوت المؤقت، مع أزرار التحكم في الإشعار وشاشة القفل."
+  "notes": "الأذان يعمل دائمًا: أُزيل شرط إذن المنبهات الدقيقة الذي كان يمنع الصوت، وأُضيف إذن USE_EXACT_ALARM، ويظهر طلب الإذن عند فتح التطبيق إن كان ناقصًا. وشاشة الأذان والتنبيهات ومفتاح «تفعيل الصلاة» القديم أصبحا متوافقين."
 }
