@@ -67,7 +67,7 @@ public class ReminderAudioService extends Service {
         }
         String kind = intent == null ? "qiyam" : intent.getStringExtra("kind");
         if (!"morning".equals(kind) && !"evening".equals(kind) && !"dua".equals(kind)
-                && !"approach".equals(kind) && !"gentle".equals(kind)) kind = "qiyam";
+                && !"approach".equals(kind) && !"gentle".equals(kind) && !"iqama".equals(kind)) kind = "qiyam";
         // The adhan service may hand off the same dua more than once if Android
         // redelivers a start request. Keep the current playback instead of resetting
         // the queue and replaying Sheikh Al-Shaarawy from the beginning.
@@ -83,7 +83,7 @@ public class ReminderAudioService extends Service {
         }
         activeKind = kind;
         if("dua".equals(kind)){userStopped=false;currentTrackTitle="دعاء الشيخ محمد متولي الشعراوي";}
-        if (!"dua".equals(kind) && !getSharedPreferences("zad_reminders", MODE_PRIVATE).getBoolean("reminder_audio_master_enabled", true)) {
+        if (!"dua".equals(kind) && !"iqama".equals(kind) && !getSharedPreferences("zad_reminders", MODE_PRIVATE).getBoolean("reminder_audio_master_enabled", true)) {
             finishPlayback();
             return START_NOT_STICKY;
         }
@@ -94,7 +94,8 @@ public class ReminderAudioService extends Service {
                 "evening".equals(kind) ? "أذكار المساء" :
                 "dua".equals(kind) ? "دعاء ما بعد الأذان" :
                 "approach".equals(kind) ? "تنبيه اقتراب الصلاة" :
-                "gentle".equals(kind) ? "تذكير بالذكر" : "قيام الليل";
+                "gentle".equals(kind) ? "تذكير بالذكر" :
+                "iqama".equals(kind) ? "الإقامة" : "قيام الليل";
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_media_play)
@@ -111,7 +112,9 @@ public class ReminderAudioService extends Service {
             try { startService(stopRadio); } catch (Exception ignored) {}
         }
         stopCurrentPlayers();
-        if ("approach".equals(kind)) {
+        if ("iqama".equals(kind)) {
+            playRawIqama();
+        } else if ("approach".equals(kind)) {
             playFile(requestedAudioFile == null ? "approach" : requestedAudioFile, null);
         } else if ("gentle".equals(kind)) {
             playFile(requestedAudioFile == null ? nextRecordedAyah() : requestedAudioFile, null);
@@ -135,7 +138,8 @@ public class ReminderAudioService extends Service {
                     "morning".equals(activeKind)?"أذكار الصباح":
                     "evening".equals(activeKind)?"أذكار المساء":
                     "approach".equals(activeKind)?"تنبيه الصلاة":
-                    "gentle".equals(activeKind)?"تذكير بالذكر":"قيام الليل";
+                    "gentle".equals(activeKind)?"تذكير بالذكر":
+                    "iqama".equals(activeKind)?"الإقامة":"قيام الليل";
             Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
             b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title)
                     .setContentText(!currentTrackTitle.isEmpty()?currentTrackTitle:(playing?"يعمل في الخلفية":"متوقف مؤقتًا"))
@@ -207,6 +211,29 @@ public class ReminderAudioService extends Service {
             else player.setDataSource(remoteUrl);
             player.prepareAsync();
         } catch (Exception e) { finishPlayback(); }
+    }
+
+    /** The recorded «حان وقت الإقامة» call: plays once through the alarm stream, then stops. */
+    private void playRawIqama() {
+        try {
+            player = new MediaPlayer();
+            player.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            player.setOnCompletionListener(mp -> finishPlayback());
+            player.setOnErrorListener((mp, what, extra) -> {
+                android.util.Log.e("ZadAlmoslem", "Iqama call playback failed (" + what + "/" + extra + ")");
+                finishPlayback();
+                return true;
+            });
+            player.setOnPreparedListener(mp -> { mp.setVolume(1f, 1f); mp.start(); updatePlaybackNotification(); });
+            player.setDataSource(this, android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.iqama_call));
+            player.prepareAsync();
+        } catch (Exception error) {
+            android.util.Log.w("ZadAlmoslem", "Could not play the iqama call", error);
+            finishPlayback();
+        }
     }
 
     private String recordedRecitationUrl(String kind) {
