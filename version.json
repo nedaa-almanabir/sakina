@@ -1,7 +1,11 @@
 {
-  "versionCode": 47,
-  "versionName": "3.4.1",
+  "versionCode": 49,
+  "versionName": "3.4.2",
   "apkUrl": "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk",
   "downloadPage": "https://nedaa-almanabir.github.io/sakina/",
-  "notes": "إشعار ثابت في شريط الإشعارات يعرض الصلاة القادمة ووقتها والوقت الباقي عليها، بدون صوت ولا اهتزاز، ويتوقف بمفتاح من إعدادات الأذان."
+  "notes": "الأذان يعمل دائمًا حتى لو إذن المنبهات الدقيقة مقفول، وتذكير الإقامة يرجع يتظبط كل يوم وله قناة بصوت. اتشالت شاشتي «خطب الجمعة» و«قلبي اطمئن»، والأذكار بقت ٦١ ذكر في ٨ تصنيفات.",
+  "sizeBytes": 9960037,
+  "sha256": "3e51dbc7a6a7d2cd37c50b305a3abdfde947b5967a28b46198498d8984aa402e",
+  "commit": "f92aba01acad0018acc8c38dc9d16916bb387939",
+  "publishedAt": "2026-12-08T14:19:51Z"
 }
