@@ -114,6 +114,8 @@ public class RamadanActivity extends Activity {
         Button resetKhatma=new Button(this);
         resetKhatma.setText("↺ تصفير عداد الختمة");
         khatma.addView(resetKhatma,full());
+        Button openKhatma=new Button(this);openKhatma.setText("📅  افتح ختمتي وورد النهاردة");khatma.addView(openKhatma,full());
+        openKhatma.setOnClickListener(v->startActivity(new Intent(this,KhatmaActivity.class)));
         resetKhatma.setOnClickListener(v->new android.app.AlertDialog.Builder(this)
                 .setTitle("تصفير عداد الختمة")
                 .setMessage("هل تريد بدء ختمة جديدة؟ سيتم تصفير الصفحات المسجلة وإيقاف متابعة الختمة الحالية.")
@@ -318,8 +320,15 @@ public class RamadanActivity extends Activity {
         if(tracker instanceof ProgressBar)((ProgressBar)tracker).setProgress(n);
     }
     private void updateKhatma(){
+        KhatmaStore.refresh(this);
         int n=Math.min(604,QuranKhatmaTracker.getReadPageCount(this));int percent=Math.round(n*100f/604);
-        if(khatmaProgress!=null)khatmaProgress.setText("تمت متابعة "+n+" صفحة من 604  •  المتبقي "+(604-n)+" صفحة");
+        if(khatmaProgress!=null){
+            if(KhatmaStore.isActive(this)){
+                int idx=KhatmaStore.todayIndex(this);
+                khatmaProgress.setText("ورد النهاردة: "+KhatmaStore.portion(idx,KhatmaStore.days(this)).label()
+                        +"\nأنجزت "+KhatmaStore.completedPortions(this)+" من "+KhatmaStore.days(this)+" ورد  •  قرأت "+n+" صفحة");
+            } else khatmaProgress.setText("تمت متابعة "+n+" صفحة من 604  •  المتبقي "+(604-n)+" صفحة");
+        }
         if(khatmaRing!=null){khatmaRing.setProgress(percent);khatmaRing.setActive(QuranKhatmaTracker.isTracking(this));}
         if(khatmaToggle!=null)khatmaToggle.setText(QuranKhatmaTracker.isTracking(this)?"Ⅱ إيقاف متابعة الختمة":"▶ تشغيل متابعة الختمة");
     }
