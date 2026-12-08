@@ -632,7 +632,8 @@ public class MainActivity extends Activity {
         Switch enabled=new Switch(this); enabled.setText("تفعيل الصلاة"); enabled.setTextSize(12);
         enabled.setChecked(prefs.getBoolean("prayer_enabled_"+prayer,true));
         enabled.setOnCheckedChangeListener((b,checked)->{
-            prefs.edit().putBoolean("prayer_enabled_"+prayer,checked).apply();
+            prefs.edit().putBoolean("prayer_enabled_"+prayer,checked)
+                    .putString("prayer_mode_"+prayer,checked?"full":"none").apply();
             if(!checked){ReminderReceiver.cancelPrayer(MainActivity.this,prayer);status.setText("تم إيقاف تنبيه صلاة "+prayer+".");}
             else {int h=prefs.getInt("native_time_hour_"+prayer,-1),m=prefs.getInt("native_time_minute_"+prayer,0);if(h>=0){String zone=prefs.getString("native_city_timezone","Africa/Cairo");Calendar next=Calendar.getInstance(java.util.TimeZone.getTimeZone(zone));next.set(Calendar.HOUR_OF_DAY,h);next.set(Calendar.MINUTE,m);next.set(Calendar.SECOND,0);next.set(Calendar.MILLISECOND,0);if(next.getTimeInMillis()<=System.currentTimeMillis())next.add(Calendar.DAY_OF_YEAR,1);ReminderReceiver.schedulePrayer(MainActivity.this,prayer,next.getTimeInMillis());status.setText("تم تفعيل تنبيه صلاة "+prayer+" من جديد.");}}
         });
