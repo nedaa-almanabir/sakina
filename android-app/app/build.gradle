@@ -27,7 +27,7 @@ android {
         applicationId 'com.zad.almoslem'
         minSdk 23
         targetSdk 36
-        versionCode 48
+        versionCode 49
         versionName '3.4.2'
     }
 
