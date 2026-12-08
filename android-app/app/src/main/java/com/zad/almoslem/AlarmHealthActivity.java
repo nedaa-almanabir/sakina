@@ -172,14 +172,20 @@ public class AlarmHealthActivity extends Activity {
                 : "التنبيهات الدقيقة غير مسموحة: النظام سيؤخر التنبيه إلى أقرب نافذة سماح له، وقد يتأخر دقائق. اسمح بها من الزر أسفل الشاشة."));
 
         if (Build.VERSION.SDK_INT >= 26 && notifications != null) {
-            android.app.NotificationChannel iqamaChannel = notifications.getNotificationChannel("zad_iqama_v2");
-            if (iqamaChannel == null) {
-                statusBox.addView(line(false, "قناة تنبيه الإقامة لم تُنشأ بعد: افتح التطبيق مرة أخرى أو أعد تسليح التنبيهات."));
-            } else if (iqamaChannel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
-                statusBox.addView(line(false, "تنبيه الإقامة مكتوم من إعدادات إشعارات النظام: افتح إشعارات نداء ← الإقامة وشغّلها، وإلا مش هتسمع صوت الإقامة."));
-            } else {
-                statusBox.addView(line(true, "تنبيه الإقامة مسموح."));
+            for (String channelId : new String[]{"zad_iqama_v2", "zad_iqama_v2_playback"}) {
+                android.app.NotificationChannel iqamaChannel = notifications.getNotificationChannel(channelId);
+                if (iqamaChannel == null) {
+                    statusBox.addView(line(false, "قناة تنبيه الإقامة (" + channelId + ") لم تُنشأ بعد: افتح التطبيق مرة أخرى أو أعد تسليح التنبيهات."));
+                } else if (iqamaChannel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                    statusBox.addView(line(false, "قناة الإقامة مكتومة من إعدادات إشعارات النظام (" + channelId + "): افتح إشعارات نداء ← الإقامة وشغّلها، وإلا مش هتسمع صوت الإقامة."));
+                }
             }
+            android.app.NotificationChannel mainChannel = notifications.getNotificationChannel("zad_iqama_v2");
+            android.app.NotificationChannel companion = notifications.getNotificationChannel("zad_iqama_v2_playback");
+            boolean bothOk = mainChannel != null && companion != null
+                    && mainChannel.getImportance() != NotificationManager.IMPORTANCE_NONE
+                    && companion.getImportance() != NotificationManager.IMPORTANCE_NONE;
+            if (bothOk) statusBox.addView(line(true, "تنبيه الإقامة مسموح."));
         }
 
         long next = nextAlarmTime();
