@@ -38,7 +38,7 @@ add(root,"الرقية الشرعية","اختيار القارئ وتشغيل �
 add(root,"الابتهالات والإنشاد","تسجيلات الابتهالات الدينية",AudioLibraryActivity.class);
 section(root,"🎞️ محتوى إيماني");
 add(root,"الوقفات الإيمانية","وقفة قصيرة متجددة من المحتوى المنشور في لوحة الإدارة",FaithReflectionsActivity.class);
-add(root,"مكتبة خطب الجمعة","خطب محفوظة وخطب جديدة من لوحة الإدارة",KhutbahLibraryActivity.class);
+
 section(root,"🧭 خدمات إسلامية");
 add(root,"بوصلة القبلة","تحديد اتجاه القبلة",QiblaActivity.class);
 add(root,"المكتبة الإسلامية","الكتب والسنة والأدعية",FaithLibraryActivity.class);
