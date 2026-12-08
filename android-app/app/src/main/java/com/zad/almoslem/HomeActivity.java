@@ -50,7 +50,27 @@ try{
 if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2401);
 else new Handler(Looper.getMainLooper()).postDelayed(this::promptFullScreenAdhanPermission,1200);
+new Handler(Looper.getMainLooper()).postDelayed(this::promptExactAlarmPermission,1800);
 }catch(Throwable e){StartupTrace.crash(this,e);}
+}
+
+void promptExactAlarmPermission(){
+if(Build.VERSION.SDK_INT<31)return;
+try{
+android.app.AlarmManager manager=(android.app.AlarmManager)getSystemService(ALARM_SERVICE);
+if(manager==null||manager.canScheduleExactAlarms())return;
+android.content.SharedPreferences p=getSharedPreferences("zad_reminders",MODE_PRIVATE);
+if(p.getBoolean("exact_alarm_prompt_shown",false))return;
+p.edit().putBoolean("exact_alarm_prompt_shown",true).apply();
+new android.app.AlertDialog.Builder(this)
+.setTitle("تشغيل الأذان في وقته")
+.setMessage("حتى يشتغل الأذان في وقته بالضبط، اسمح لنداء بالمنبهات والتذكيرات الدقيقة من إعدادات الهاتف. بدون هذا الإذن قد يتأخر الأذان دقائق، ولن يشتغل تلقائيًا في الخلفية.")
+.setPositiveButton("فتح الإعدادات",(dialog,which)->{
+try{startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName())));}
+catch(Exception error){android.util.Log.e("ZadStartup","Could not open exact alarm settings",error);}
+})
+.setNegativeButton("لاحقًا",null).show();
+}catch(Throwable error){StartupTrace.crash(this,error);}
 }
 
 void startupWatchdog(){
