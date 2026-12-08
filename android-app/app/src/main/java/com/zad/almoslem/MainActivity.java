@@ -130,26 +130,6 @@ public class MainActivity extends Activity {
         master.setOnCheckedChangeListener((b,checked)->prefs.edit().putBoolean("adhan_enabled",checked).apply());
         addCard(root,master);
 
-        TextView modeLabel=text("طريقة التنبيه عند دخول وقت الصلاة",14,Color.rgb(30,55,45),true);
-        modeLabel.setPadding(0,dp(8),0,dp(4));
-        root.addView(modeLabel,matchWrap());
-        Spinner adhanModeSpinner=new Spinner(this);
-        String[] adhanModeLabels={"أذان كامل بصوت المؤذن","تكبيرات بداية الأذان فقط","صوت تنبيه قصير فقط","بدون صوت — إشعار صامت"};
-        String[] adhanModeValues={"adhan","takbeer","tone","off"};
-        adhanModeSpinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,adhanModeLabels));
-        String savedAdhanMode=prefs.getString("adhan_mode","adhan");
-        int modeIndex=Arrays.asList(adhanModeValues).indexOf(savedAdhanMode);
-        adhanModeSpinner.setSelection(modeIndex<0?0:modeIndex);
-        adhanModeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            public void onNothingSelected(AdapterView<?> parent){}
-            public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
-                prefs.edit().putString("adhan_mode",adhanModeValues[position]).apply();
-            }
-        });
-        root.addView(adhanModeSpinner,matchWrap());
-        TextView modeHint=text("يمكنك اختيار الأذان كاملًا أو تكبيرات بدايته أو نغمة تنبيه قصيرة أو التنبيه الصامت. أثناء تجربة المؤذن يمكنك إيقاف الصوت من الزر المخصص.",11,Color.rgb(90,100,90),false);
-        modeHint.setPadding(0,dp(4),0,dp(10));
-        root.addView(modeHint,matchWrap());
 
         LinearLayout duaCard = column();
         duaCard.setBackground(shape(AppThemeColors.surface(this),16));
