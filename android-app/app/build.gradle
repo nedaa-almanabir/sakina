@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
     implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-auth'
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-session:1.5.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
@@ -27,8 +28,8 @@ android {
         applicationId 'com.zad.almoslem'
         minSdk 23
         targetSdk 36
-        versionCode 50
-        versionName '3.4.3'
+        versionCode 51
+        versionName '3.4.4'
     }
 
     signingConfigs {
