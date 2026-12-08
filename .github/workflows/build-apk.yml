@@ -204,3 +204,126 @@ jobs:
           path: android-app/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
+
+  # Verifies the signed APK produced by the build job and publishes it to main.
+  # Any failed check stops the job before anything is published.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/source-3.4.2'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Download signed release APK from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: zad-almoslem-signed-release-apk
+          path: out
+
+      - name: Install Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" > /dev/null
+
+      - name: Verify the APK opens, versionCode 49, versionName 3.4.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="out/app-release.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'AndroidManifest.xml'
+          unzip -p "$APK" AndroidManifest.xml > /tmp/AndroidManifest.bin
+          test -s /tmp/AndroidManifest.bin
+          echo "APK unzips and carries a binary AndroidManifest ($(stat -c%s /tmp/AndroidManifest.bin) bytes)."
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          "$AAPT2" dump badging "$APK" > /tmp/badging.txt
+          grep -q "package: name='com.zad.almoslem'" /tmp/badging.txt
+          grep -q "versionCode='49'" /tmp/badging.txt
+          grep -q "versionName='3.4.2'" /tmp/badging.txt
+          echo "badging: $(grep '^package:' /tmp/badging.txt)"
+
+      - name: Verify the signature matches the published certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="out/app-release.apk"
+          EXPECTED="A9747756A91739286EBDD054E0A2F4DF4F23E26051D4E5125DB3889FF1063DA7"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" > /tmp/certs.txt
+          cat /tmp/certs.txt
+          GOT=$(grep -m1 'certificate SHA-256 digest' /tmp/certs.txt | sed 's/.*digest: *//' | tr -d ':' | tr 'a-f' 'A-F')
+          echo "New APK certificate SHA-256: $GOT"
+          if [ "$GOT" != "$EXPECTED" ]; then
+            echo "::error::Signature mismatch. New APK: $GOT expected: $EXPECTED. Nothing published."
+            exit 1
+          fi
+          curl --fail --location --silent --max-time 120 -o /tmp/published.apk https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk
+          "$APKSIGNER" verify --print-certs /tmp/published.apk > /tmp/certs-live.txt
+          LIVE=$(grep -m1 'certificate SHA-256 digest' /tmp/certs-live.txt | sed 's/.*digest: *//' | tr -d ':' | tr 'a-f' 'A-F')
+          echo "Currently published APK certificate SHA-256: $LIVE"
+          if [ "$LIVE" != "$GOT" ]; then
+            echo "::error::New APK is not signed with the same key as the published APK ($GOT vs $LIVE). Nothing published."
+            exit 1
+          fi
+          echo "Signatures match: the update installs over the published version."
+
+      - name: Publish the APK and version.json to main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="out/app-release.apk"
+          SIZE=$(stat -c%s "$APK")
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "Publishing $SIZE bytes, sha256 $SHA"
+          git clone --quiet --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "../$APK" zad-almoslem.apk
+          SIZE="$SIZE" SHA="$SHA" COMMIT="$GITHUB_SHA" python3 - <<'PY'
+          import datetime, json, os
+          path = "version.json"
+          with open(path, encoding="utf-8") as handle:
+              data = json.load(handle)
+          data["versionCode"] = 49
+          data["versionName"] = "3.4.2"
+          data["apkUrl"] = "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk"
+          data["downloadPage"] = "https://nedaa-almanabir.github.io/sakina/"
+          data["sizeBytes"] = int(os.environ["SIZE"])
+          data["sha256"] = os.environ["SHA"]
+          data["commit"] = os.environ["COMMIT"]
+          data["publishedAt"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          data["notes"] = "الأذان يعمل دائمًا حتى لو إذن المنبهات الدقيقة مقفول، وتذكير الإقامة يرجع يتظبط كل يوم وله قناة بصوت. اتشالت شاشتي «خطب الجمعة» و«قلبي اطمئن»، والأذكار بقت ٦١ ذكر في ٨ تصنيفات."
+          with open(path, "w", encoding="utf-8") as handle:
+              json.dump(data, handle, ensure_ascii=False, indent=2)
+              handle.write("\n")
+          PY
+          git add zad-almoslem.apk version.json
+          git commit -m "Publish Nidaa 3.4.2 (versionCode 49): adhan plays without the exact-alarm permission, iqama reminder re-schedules daily, khutbah and qalbi screens removed, 61 azkar in 8 categories"
+          git push origin HEAD:main
+
+      - name: Confirm the published APK and version.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          SIZE=$(stat -c%s out/app-release.apk)
+          GOT=""
+          for i in 1 2 3 4 5 6 7 8; do
+            GOT=$(curl -s -o /dev/null -w '%{http_code} %{size_download}' "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk" || true)
+            echo "check $i: $GOT (expect 200 $SIZE)"
+            if [ "$GOT" = "200 $SIZE" ]; then break; fi
+            sleep 20
+          done
+          if [ "$GOT" != "200 $SIZE" ]; then
+            echo "::error::Published APK did not come back as 200 with size $SIZE (got $GOT)."
+            exit 1
+          fi
+          curl -s https://nedaa-almanabir.github.io/sakina/version.json
