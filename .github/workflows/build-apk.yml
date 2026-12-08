@@ -18,7 +18,7 @@ on:
       - 'admin.html'
       - 'content-admin.html'
       - 'firestore.rules'
-    branches: [main, source-3.4.3, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
+    branches: [main, source-3.4.4, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
 
 jobs:
   build:
@@ -209,7 +209,7 @@ jobs:
   # Any failed check stops the job before anything is published.
   publish:
     needs: build
-    if: github.ref == 'refs/heads/source-3.4.3'
+    if: github.ref == 'refs/heads/source-3.4.4'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -231,7 +231,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" > /dev/null
 
-      - name: Verify the APK opens, versionCode 50, versionName 3.4.3
+      - name: Verify the APK opens, versionCode 51, versionName 3.4.4
         shell: bash
         run: |
           set -euo pipefail
@@ -244,8 +244,8 @@ jobs:
           AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           "$AAPT2" dump badging "$APK" > /tmp/badging.txt
           grep -q "package: name='com.zad.almoslem'" /tmp/badging.txt
-          grep -q "versionCode='50'" /tmp/badging.txt
-          grep -q "versionName='3.4.3'" /tmp/badging.txt
+          grep -q "versionCode='51'" /tmp/badging.txt
+          grep -q "versionName='3.4.4'" /tmp/badging.txt
           echo "badging: $(grep '^package:' /tmp/badging.txt)"
 
       - name: Verify the signature matches the published certificate
@@ -293,21 +293,21 @@ jobs:
           path = "version.json"
           with open(path, encoding="utf-8") as handle:
               data = json.load(handle)
-          data["versionCode"] = 50
-          data["versionName"] = "3.4.3"
+          data["versionCode"] = 51
+          data["versionName"] = "3.4.4"
           data["apkUrl"] = "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk"
           data["downloadPage"] = "https://nedaa-almanabir.github.io/sakina/"
           data["sizeBytes"] = int(os.environ["SIZE"])
           data["sha256"] = os.environ["SHA"]
           data["commit"] = os.environ["COMMIT"]
           data["publishedAt"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-          data["notes"] = "ختمة القرآن: تختار في كام يوم تختم (30 أو 60 أو 90 أو رقم مخصص)، والتطبيق يقسّم صفحات المصحف الـ604 على الأيام ويعرضلك ورد النهاردة بالصفحات والجزء اللي هي فيه. الختمة مبنية على نفس عدّاد الصفحات الموجود من قبل: الورد بيتعلّم لوحده لما صفحاته تتقرأ في المصحف، واللي اتسجل قبل كده بيتحسب ومش بيبدأ من صفر. شريط تقدم ونسبة والأيام الفاضلة، تذكير يومي في الوقت اللي تختاره، دعاء الختم لما تخلّص، وتاريخ الختمات. وكمان: أوصاف «المزيد» اتحدّثت، واختصار «مكتبة الأذكار» بقى في الرئيسية. الختمة كلها على التليفون وتشتغل من غير إنترنت ومن غير أي حساب."
+          data["notes"] = "حلقات الذكر: ختمة جماعية بسيطة من غير أدوار شيخ أو طالب ومن غير صوت. حد يفتح الحلقة، ويطلعله كود دعوة، وأي حد يدخل بالكود يبقى عضو، والتطبيق يقسّم أوراد الختمة عليهم بالتساوي، وصاحب الحلقة يقدر ينقل أي ورد لعضو تاني. كل عضو يعلّم الورد اللي قرأه، والحلقة بتوريك نسبة الإنجاز، وكل واحد خلّص كام من كام، والتاريخ المتوقع للختم، ودعاء الختم لما تخلصوا. الحلقة محتاجة حساب (إيميل وكلمة سر) عشان تشتغل بين الأجهزة، وممكن كمان تعملها على تليفونك من غير حساب. وكمان اللي في 3.4.3: ختمة القرآن الفردية بالورد اليومي محسوبة من الصفحات اللي بتقرأها، وتذكير يومي ودعاء ختم وتاريخ الختمات، واختصار مكتبة الأذكار في الرئيسية."
           with open(path, "w", encoding="utf-8") as handle:
               json.dump(data, handle, ensure_ascii=False, indent=2)
               handle.write("\n")
           PY
           git add zad-almoslem.apk version.json
-          git commit -m "Publish Nidaa 3.4.3 (versionCode 50): Quran khatma with a daily portion, progress, reminder and completion dua; azkar library shortcut on the home screen"
+          git commit -m "Publish Nidaa 3.4.4 (versionCode 51): Quran khatma daily portion with progress, reminder and completion dua; azkar library shortcut; 61 azkar in 8 categories; dhikr circles with invite code and member progress"
           git push origin HEAD:main
 
       - name: Confirm the published APK and version.json
