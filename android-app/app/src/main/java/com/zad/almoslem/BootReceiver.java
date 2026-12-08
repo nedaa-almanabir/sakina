@@ -37,6 +37,7 @@ public class BootReceiver extends BroadcastReceiver {
                 if(at>now) ReminderReceiver.schedulePrayer(context,name,at);
             }
         }
+        KhatmaReminderReceiver.scheduleNext(context);
         PrayerWidget.refreshAll(context);NextPrayerNotification.update(context);
     }
 }
