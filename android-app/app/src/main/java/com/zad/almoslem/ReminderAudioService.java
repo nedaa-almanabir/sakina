@@ -26,6 +26,7 @@ public class ReminderAudioService extends Service {
     private String activeKind;
     private boolean userStopped;
     private String currentTrackTitle="";
+    private String iqamaTitle="";
     public static void play(Context context, String kind) {
         play(context, kind, null);
     }
@@ -83,6 +84,10 @@ public class ReminderAudioService extends Service {
         }
         activeKind = kind;
         if("dua".equals(kind)){userStopped=false;currentTrackTitle="دعاء الشيخ محمد متولي الشعراوي";}
+        if("iqama".equals(kind)){
+            String msg=intent==null?null:intent.getStringExtra("message");
+            iqamaTitle=(msg==null||msg.isEmpty())?"الإقامة":msg;
+        }
         if (!"dua".equals(kind) && !"iqama".equals(kind) && !getSharedPreferences("zad_reminders", MODE_PRIVATE).getBoolean("reminder_audio_master_enabled", true)) {
             finishPlayback();
             return START_NOT_STICKY;
@@ -105,7 +110,13 @@ public class ReminderAudioService extends Service {
         startForeground(NOTIFICATION_ID, b.build());
         updatePlaybackNotification();
         boolean adhanActive = getSharedPreferences("zad_reminders", MODE_PRIVATE).getBoolean("adhan_active", false);
-        if (adhanActive && !"dua".equals(kind)) { finishPlayback(); return START_NOT_STICKY; }
+        if (adhanActive && !"dua".equals(kind)) {
+            // Dropping the call silently is exactly the failure this reminder had before, so
+            // hand the notification over to the audible channel on the way out.
+            if ("iqama".equals(kind)) ReminderReceiver.postIqamaNotification(this, iqamaTitle, true);
+            finishPlayback();
+            return START_NOT_STICKY;
+        }
         if (!"dua".equals(kind)) {
             Intent stopRadio = new Intent(this, RadioPlaybackService.class);
             stopRadio.setAction(RadioPlaybackService.ACTION_STOP);
@@ -224,6 +235,7 @@ public class ReminderAudioService extends Service {
             player.setOnCompletionListener(mp -> finishPlayback());
             player.setOnErrorListener((mp, what, extra) -> {
                 android.util.Log.e("ZadAlmoslem", "Iqama call playback failed (" + what + "/" + extra + ")");
+                ReminderReceiver.postIqamaNotification(this, iqamaTitle, true);
                 finishPlayback();
                 return true;
             });
