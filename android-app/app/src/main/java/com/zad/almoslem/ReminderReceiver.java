@@ -15,7 +15,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     public static final String CHANNEL_ID = "zad_reminders";
     private static final String PRAYER_CHANNEL_ID = "zad_prayer_alerts_v3";
     private static final String PRAYER_TONE_CHANNEL_ID = "zad_prayer_tone";
-    private static final String IQAMA_CHANNEL_ID = "zad_iqama_v1";
+    private static final String IQAMA_CHANNEL_ID = "zad_iqama_v2";
     private static final String GENTLE_CHANNEL_ID = "zad_gentle_reminders_v3";
     private static final String AUDIO_FALLBACK_CHANNEL_ID = "zad_reminder_audio_fallback_v3";
     private static final String POWER_SAVER_CHANNEL_ID = "zad_power_saver_visual_v1";
@@ -85,7 +85,24 @@ public class ReminderReceiver extends BroadcastReceiver {
             }
         }
         if(p.getBoolean("gentle_enabled",false)) scheduleGentleReminder(context);
+        ensureIqamaChannel(context);
         rescheduleApproachAlerts(context);
+    }
+    /** Created once when the app runs, not at fire time: Android keeps a channel's sound as it was first created. */
+    private static void ensureIqamaChannel(Context context) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || nm.getNotificationChannel(IQAMA_CHANNEL_ID) != null) return;
+        NotificationChannel ch=new NotificationChannel(IQAMA_CHANNEL_ID,"الإقامة",NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("تذكير مسموع بوقت الإقامة بعد الأذان");
+        ch.enableVibration(true);
+        ch.setCategory(Notification.CATEGORY_ALARM);
+        ch.setSound(android.net.Uri.parse("android.resource://"+context.getPackageName()+"/"+R.raw.iqama_call),
+                new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build());
+        nm.createNotificationChannel(ch);
     }
     private static void scheduleApproachAlert(Context context,String name,long prayerAt) {
         String alertKey="approach_"+name;
@@ -124,11 +141,30 @@ public class ReminderReceiver extends BroadcastReceiver {
     static void scheduleIqama(Context context,String name,long prayerAt) {
         String key="iqama_"+name;
         android.content.SharedPreferences p=context.getSharedPreferences(SILENT_PREFS,Context.MODE_PRIVATE);
-        if(!p.getBoolean("iqama_enabled_"+name,false) || "none".equals(prayerMode(p,name))) { cancel(context,key); return; }
+        if(!p.getBoolean("iqama_enabled_"+name,false) || "none".equals(prayerMode(p,name))) {
+            p.edit().remove("iqama_at_"+name).apply();
+            cancel(context,key);
+            return;
+        }
         int minutes=Math.max(1,Math.min(60,p.getInt("iqama_minutes_"+name,15)));
         long at=prayerAt+minutes*60L*1000L;
-        if(at>System.currentTimeMillis()) schedule(context,key,at,"حان وقت الإقامة — صلاة "+name,false);
-        else cancel(context,key);
+        long now=System.currentTimeMillis();
+        long waiting=p.getLong("iqama_at_"+name,0L);
+        if(at<=now) { p.edit().remove("iqama_at_"+name).apply(); cancel(context,key); return; }
+        // A later day's iqama must never overwrite a closer one that is already waiting.
+        if(waiting>now && waiting<at) return;
+        p.edit().putLong("iqama_at_"+name,at).apply();
+        schedule(context,key,at,"حان وقت الإقامة — صلاة "+name,false);
+    }
+
+    /** Arms the iqama that follows the adhan that just fired, counted from now. */
+    private static void armTodayIqama(Context context,String name,android.content.SharedPreferences p) {
+        String key="iqama_"+name;
+        if(!p.getBoolean("iqama_enabled_"+name,false) || "none".equals(prayerMode(p,name))) { cancel(context,key); return; }
+        int gap=Math.max(1,Math.min(60,p.getInt("iqama_minutes_"+name,15)));
+        long iqamaAt=System.currentTimeMillis()+gap*60L*1000L;
+        p.edit().putLong("iqama_at_"+name,iqamaAt).apply();
+        schedule(context,key,iqamaAt,"حان وقت الإقامة — صلاة "+name,false);
     }
 
     /** Called when the user changes a prayer's setting, so today's alarm follows it. */
@@ -139,8 +175,12 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     /** Called when the user changes the iqama setting, so today's prayer picks it up. */
     public static void refreshIqama(Context context,String name) {
-        long prayerAt=context.getSharedPreferences(SILENT_PREFS,Context.MODE_PRIVATE).getLong("prayer_"+name,0L);
-        if(prayerAt>System.currentTimeMillis()) scheduleIqama(context,name,prayerAt);
+        android.content.SharedPreferences p=context.getSharedPreferences(SILENT_PREFS,Context.MODE_PRIVATE);
+        p.edit().remove("iqama_at_"+name).apply();
+        long prayerAt=p.getLong("prayer_"+name,0L);
+        // Keep today's prayer, even if its adhan already passed: switching the iqama on a
+        // few minutes late should still arm it for today instead of pushing it to tomorrow.
+        if(prayerAt>0L) scheduleIqama(context,name,prayerAt);
         else cancel(context,"iqama_"+name);
     }
 
@@ -178,7 +218,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         if(pi!=null){((AlarmManager)context.getSystemService(Context.ALARM_SERVICE)).cancel(pi);pi.cancel();}
     }
     private static final String SILENT_PREFS = "zad_reminders";
-    private static void activateSilentMode(Context context) {
+    private static void activateSilentMode(Context context,String prayerName) {
         if (Build.VERSION.SDK_INT < 23) return;
         NotificationManager nm=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
         android.media.AudioManager audio=(android.media.AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
@@ -192,7 +232,10 @@ public class ReminderReceiver extends BroadcastReceiver {
         Intent restore=new Intent(context,ReminderReceiver.class);
         restore.putExtra("action","restore_silent");
         PendingIntent pi=PendingIntent.getBroadcast(context,987654,restore,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        long at=System.currentTimeMillis()+15L*60L*1000L;
+        int gap=15;
+        if(prefs.getBoolean("iqama_enabled_"+prayerName,false))
+            gap=Math.min(15,Math.max(1,Math.min(60,prefs.getInt("iqama_minutes_"+prayerName,15))));
+        long at=System.currentTimeMillis()+gap*60L*1000L;
         if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
         else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
         else am.setExact(AlarmManager.RTC_WAKEUP,at,pi);
@@ -232,15 +275,10 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (key.startsWith("iqama_")) {
             String iqamaPrayer=key.substring("iqama_".length());
             if(!prefs.getBoolean("iqama_enabled_"+iqamaPrayer,false)) return;
+            prefs.edit().remove("iqama_at_"+iqamaPrayer).apply();
             NotificationManager iqamaManager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
             if(iqamaManager==null) return;
             String iqamaChannel=Build.VERSION.SDK_INT>=26?IQAMA_CHANNEL_ID:CHANNEL_ID;
-            if(Build.VERSION.SDK_INT>=26){
-                NotificationChannel ch=new NotificationChannel(IQAMA_CHANNEL_ID,"الإقامة",NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("تذكير مسموع بوقت الإقامة بعد الأذان");
-                ch.enableVibration(true);
-                iqamaManager.createNotificationChannel(ch);
-            }
             Intent openIqama=new Intent(context,HomeActivity.class);
             PendingIntent iqamaContent=PendingIntent.getActivity(context,0,openIqama,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder iqamaBuilder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,iqamaChannel):new Notification.Builder(context);
@@ -248,9 +286,21 @@ public class ReminderReceiver extends BroadcastReceiver {
                     .setContentTitle("الإقامة — صلاة "+iqamaPrayer)
                     .setContentText("حان وقت الإقامة لصلاة "+iqamaPrayer+".")
                     .setAutoCancel(true)
-                    .setCategory(Notification.CATEGORY_REMINDER)
+                    .setCategory(Notification.CATEGORY_ALARM)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setContentIntent(iqamaContent);
-            iqamaBuilder.setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);
+            // The recorded call plays through the alarm stream from the foreground service.
+            // If that start fails, the notification alerts on the channel sound instead, so
+            // the reminder is never silently lost.
+            boolean iqamaAudioStarted=false;
+            try {
+                ReminderAudioService.play(context,"iqama","الإقامة — صلاة "+iqamaPrayer);
+                iqamaAudioStarted=true;
+            } catch (Exception error) {
+                android.util.Log.e("ZadAlmoslem","Unable to start the iqama audio",error);
+            }
+            if(Build.VERSION.SDK_INT>=26) iqamaBuilder.setSilent(iqamaAudioStarted);
+            else if(!iqamaAudioStarted) iqamaBuilder.setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);
             iqamaManager.notify(key.hashCode(),iqamaBuilder.build());
             return;
         }
@@ -306,7 +356,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         String adhanMode = prayer
                 ? (("full".equals(prayerMode) || "short".equals(prayerMode)) ? "adhan" : "off")
                 : (powerSaverEnabled ? "takbeer" : prefs.getString("adhan_mode","adhan"));
-        if (prayer && thisPrayerEnabled && prefs.getBoolean("prayer_silent_" + prayerName, false)) activateSilentMode(context);
+        if (prayer && thisPrayerEnabled && prefs.getBoolean("prayer_silent_" + prayerName, false)) activateSilentMode(context,prayerName);
         boolean shortAdhan = prayer && "short".equals(prayerMode) && !powerSaverEnabled;
         if(prayer && adhanEnabled && thisPrayerEnabled && ("full".equals(prayerMode) || "short".equals(prayerMode) || powerSaverEnabled)) {
             Intent audio=new Intent(context,AdhanPlaybackService.class);
@@ -346,10 +396,10 @@ public class ReminderReceiver extends BroadcastReceiver {
             prefs.edit().putLong(key,next).apply();
             schedule(context,key,next,title,false);
             scheduleApproachAlert(context,prayerName,next);
-            // Without this the iqama reminder only ever existed for the one day it was
-            // switched on: the daily advance re-armed the prayer and the approach alert
-            // and forgot the iqama.
-            scheduleIqama(context,prayerName,next);
+            // Arm today's iqama from the moment the adhan actually fired. Arming
+            // tomorrow's iqama here reused the same iqama_<prayer> PendingIntent and
+            // replaced the iqama that was still waiting minutes later, so it never fired.
+            armTodayIqama(context,prayerName,prefs);
             // The widget moves to the next prayer at the moment this one arrives, so it
             // does not depend on the launcher's own refresh period.
             PrayerWidget.refreshAll(context);NextPrayerNotification.update(context);
