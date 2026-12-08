@@ -41,7 +41,8 @@
         <activity android:name=".KidsCornerActivity" android:exported="false" />
         <activity android:name=".AzkarActivity" android:exported="false" />
         <activity android:name=".KhatmaActivity" android:exported="false" />
-        <activity android:name=".KhatmaGroupActivity" android:exported="false" />
+        <activity android:name=".CircleActivity" android:exported="false" />
+        <activity android:name=".AccountActivity" android:exported="false" />
         <activity android:name=".FridayWirdActivity" android:exported="false" />
         <activity android:name=".FaithLibraryActivity" android:exported="false" />
         <activity android:name=".DailyWirdActivity" android:exported="false" />
