@@ -17,6 +17,7 @@ public class DailyWirdActivity extends Activity {
  private CheckBox[] checks;
  private TextView percent;
  private ProgressBar progress;
+ @Override protected void onResume(){super.onResume();if(checks!=null&&checks.length>2&&KhatmaStore.isActive(this)){checks[2].setChecked(KhatmaStore.portionDone(this,KhatmaStore.todayIndex(this)));}}
  @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("zad_daily_wird",MODE_PRIVATE);getWindow().setStatusBarColor(green);getWindow().setNavigationBarColor(green);resetIfNewDay();build();}
  private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
  private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);t.setTextDirection(android.view.View.TEXT_DIRECTION_RTL);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
@@ -29,6 +30,14 @@ public class DailyWirdActivity extends Activity {
   LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(dp(12),dp(8),dp(12),dp(8));list.setBackground(bg(AppThemeColors.surface(this),15));root.addView(list);
   checks=new CheckBox[tasks.length];
   for(int i=0;i<tasks.length;i++){final int n=i;CheckBox cb=new CheckBox(this);cb.setText(tasks[i]);cb.setTextSize(15);cb.setTextColor(Color.rgb(45,60,50));cb.setChecked(prefs.getBoolean("task_"+i,false));checks[i]=cb;list.addView(cb);cb.setOnCheckedChangeListener((b,checked)->{prefs.edit().putBoolean("task_"+n,checked).apply();update();});}
+  if(KhatmaStore.isActive(this)){
+   final int quranItem=2;
+   int todayIndex=KhatmaStore.todayIndex(this);
+   checks[quranItem].setText("قراءة ورد من القرآن (ورد ختمتك النهاردة)");
+   checks[quranItem].setChecked(KhatmaStore.portionDone(this,todayIndex));
+   checks[quranItem].setEnabled(false);
+   list.addView(label("ورد النهاردة في ختمتك: "+KhatmaStore.portion(todayIndex,KhatmaStore.days(this)).label(),12,green,false));
+  }
   percent=label("",14,green,true);percent.setPadding(0,dp(12),0,dp(8));root.addView(percent);
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(tasks.length);root.addView(progress,new LinearLayout.LayoutParams(-1,dp(10)));
   Button reset=new Button(this);reset.setText("إعادة ضبط ورد اليوم");root.addView(reset);reset.setOnClickListener(v->{for(CheckBox cb:checks)cb.setChecked(false);});
