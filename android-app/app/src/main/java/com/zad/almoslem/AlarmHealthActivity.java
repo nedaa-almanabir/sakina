@@ -99,6 +99,17 @@ public class AlarmHealthActivity extends Activity {
         });
         root.addView(fixExact);
 
+        Button testIqama = new Button(this);
+        testIqama.setText("جرّب صوت الإقامة");
+        testIqama.setOnClickListener(v -> {
+            try {
+                ReminderAudioService.play(this, "iqama", "الإقامة");
+            } catch (Exception error) {
+                android.widget.Toast.makeText(this, "تعذر تشغيل صوت الإقامة", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        root.addView(testIqama);
+
         Button rearm = new Button(this);
         rearm.setText("إعادة تسليح كل التنبيهات الآن");
         rearm.setOnClickListener(v -> {
@@ -160,6 +171,17 @@ public class AlarmHealthActivity extends Activity {
                 ? "التنبيهات الدقيقة مسموحة: الأذان والتذكيرات يضربون في الدقيقة المحددة."
                 : "التنبيهات الدقيقة غير مسموحة: النظام سيؤخر التنبيه إلى أقرب نافذة سماح له، وقد يتأخر دقائق. اسمح بها من الزر أسفل الشاشة."));
 
+        if (Build.VERSION.SDK_INT >= 26 && notifications != null) {
+            android.app.NotificationChannel iqamaChannel = notifications.getNotificationChannel("zad_iqama_v2");
+            if (iqamaChannel == null) {
+                statusBox.addView(line(false, "قناة تنبيه الإقامة لم تُنشأ بعد: افتح التطبيق مرة أخرى أو أعد تسليح التنبيهات."));
+            } else if (iqamaChannel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                statusBox.addView(line(false, "تنبيه الإقامة مكتوم من إعدادات إشعارات النظام: افتح إشعارات نداء ← الإقامة وشغّلها، وإلا مش هتسمع صوت الإقامة."));
+            } else {
+                statusBox.addView(line(true, "تنبيه الإقامة مسموح."));
+            }
+        }
+
         long next = nextAlarmTime();
         if (next <= 0) {
             nextAlarm.setText("لا يوجد تنبيه مسجّل الآن. اضغط «إعادة تسليح كل التنبيهات» أو اضغط «تطبيق» في شاشة المواقيت.");
@@ -183,6 +205,10 @@ public class AlarmHealthActivity extends Activity {
         for (String prayer : PRAYERS) {
             if (!prefs.getBoolean("prayer_enabled_" + prayer, true)) continue;
             long at = prefs.getLong("prayer_" + prayer, 0L);
+            if (at > now && (best == 0 || at < best)) best = at;
+        }
+        for (String prayer : PRAYERS) {
+            long at = prefs.getLong("iqama_at_" + prayer, 0L);
             if (at > now && (best == 0 || at < best)) best = at;
         }
         for (String key : new String[]{"morning", "evening", "qiyam"}) {
