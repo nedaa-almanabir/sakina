@@ -40,6 +40,8 @@
         <activity android:name=".AudioLibraryActivity" android:exported="false" />
         <activity android:name=".KidsCornerActivity" android:exported="false" />
         <activity android:name=".AzkarActivity" android:exported="false" />
+        <activity android:name=".KhatmaActivity" android:exported="false" />
+        <activity android:name=".KhatmaGroupActivity" android:exported="false" />
         <activity android:name=".FridayWirdActivity" android:exported="false" />
         <activity android:name=".FaithLibraryActivity" android:exported="false" />
         <activity android:name=".DailyWirdActivity" android:exported="false" />
@@ -65,6 +67,7 @@
         <service android:name=".ReminderAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".RamadanAudioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".RamadanReminderReceiver" android:enabled="true" android:exported="false" />
+        <receiver android:name=".KhatmaReminderReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".ReminderReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".BootReceiver" android:enabled="true" android:exported="true">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
