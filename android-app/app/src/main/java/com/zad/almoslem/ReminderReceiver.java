@@ -16,6 +16,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     private static final String PRAYER_CHANNEL_ID = "zad_prayer_alerts_v3";
     private static final String PRAYER_TONE_CHANNEL_ID = "zad_prayer_tone";
     private static final String IQAMA_CHANNEL_ID = "zad_iqama_v2";
+    private static final String IQAMA_PLAYBACK_CHANNEL_ID = "zad_iqama_v2_playback";
     private static final String GENTLE_CHANNEL_ID = "zad_gentle_reminders_v3";
     private static final String AUDIO_FALLBACK_CHANNEL_ID = "zad_reminder_audio_fallback_v3";
     private static final String POWER_SAVER_CHANNEL_ID = "zad_power_saver_visual_v1";
@@ -102,6 +103,15 @@ public class ReminderReceiver extends BroadcastReceiver {
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build());
         nm.createNotificationChannel(ch);
+        // The call itself plays through the alarm stream from the foreground service. This
+        // companion channel carries the same heads-up notification without a second sound.
+        if (nm.getNotificationChannel(IQAMA_PLAYBACK_CHANNEL_ID) == null) {
+            NotificationChannel silent=new NotificationChannel(IQAMA_PLAYBACK_CHANNEL_ID,"الإقامة — إشعار مرافق",NotificationManager.IMPORTANCE_HIGH);
+            silent.setDescription("إشعار الإقامة عندما يتولى التطبيق تشغيل صوت الإقامة نفسه");
+            silent.setSound(null,null);
+            silent.enableVibration(true);
+            nm.createNotificationChannel(silent);
+        }
     }
     private static void scheduleApproachAlert(Context context,String name,long prayerAt) {
         String alertKey="approach_"+name;
@@ -277,7 +287,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             prefs.edit().remove("iqama_at_"+iqamaPrayer).apply();
             NotificationManager iqamaManager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
             if(iqamaManager==null) return;
-            String iqamaChannel=Build.VERSION.SDK_INT>=26?IQAMA_CHANNEL_ID:CHANNEL_ID;
+            String iqamaChannel=Build.VERSION.SDK_INT>=26?IQAMA_PLAYBACK_CHANNEL_ID:CHANNEL_ID;
             Intent openIqama=new Intent(context,HomeActivity.class);
             PendingIntent iqamaContent=PendingIntent.getActivity(context,0,openIqama,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder iqamaBuilder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,iqamaChannel):new Notification.Builder(context);
@@ -298,8 +308,8 @@ public class ReminderReceiver extends BroadcastReceiver {
             } catch (Exception error) {
                 android.util.Log.e("ZadAlmoslem","Unable to start the iqama audio",error);
             }
-            if(Build.VERSION.SDK_INT>=26) iqamaBuilder.setSilent(iqamaAudioStarted);
-            else if(!iqamaAudioStarted) iqamaBuilder.setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);
+            if(Build.VERSION.SDK_INT>=26 && !iqamaAudioStarted) iqamaBuilder.setChannelId(IQAMA_CHANNEL_ID);
+            else if(Build.VERSION.SDK_INT<26 && !iqamaAudioStarted) iqamaBuilder.setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);
             iqamaManager.notify(key.hashCode(),iqamaBuilder.build());
             return;
         }
