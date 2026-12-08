@@ -96,7 +96,6 @@ public class ReminderReceiver extends BroadcastReceiver {
         NotificationChannel ch=new NotificationChannel(IQAMA_CHANNEL_ID,"الإقامة",NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تذكير مسموع بوقت الإقامة بعد الأذان");
         ch.enableVibration(true);
-        ch.setCategory(Notification.CATEGORY_ALARM);
         ch.setSound(android.net.Uri.parse("android.resource://"+context.getPackageName()+"/"+R.raw.iqama_call),
                 new android.media.AudioAttributes.Builder()
                         .setUsage(android.media.AudioAttributes.USAGE_ALARM)
