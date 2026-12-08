@@ -352,11 +352,11 @@ public class KhatmaActivity extends Activity {
     /** The optional group khatma; the individual one above never depends on it. */
     private void groupLink(LinearLayout root) {
         LinearLayout b = box(root);
-        b.addView(label("ختمة جماعية", 16, AppThemeColors.text(this), true));
+        b.addView(label("حلقة الذكر (ختمة جماعية)", 16, AppThemeColors.text(this), true));
         b.addView(label("لو عايز تختم مع أصحابك، وتشوف كل واحد فيهم خلص إيه. اختيارية، ومش محتاجة الختمة الفردية ولا بتأثر عليها.", 12, AppThemeColors.muted(this), false));
         Button open = new Button(this);
-        open.setText("افتح الختمة الجماعية");
-        open.setOnClickListener(v -> startActivity(new android.content.Intent(this, KhatmaGroupActivity.class)));
+        open.setText("افتح حلقة الذكر");
+        open.setOnClickListener(v -> startActivity(new android.content.Intent(this, CircleActivity.class)));
         b.addView(open);
     }
 
