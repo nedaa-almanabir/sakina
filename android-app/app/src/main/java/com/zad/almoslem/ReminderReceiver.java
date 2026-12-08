@@ -15,6 +15,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     public static final String CHANNEL_ID = "zad_reminders";
     private static final String PRAYER_CHANNEL_ID = "zad_prayer_alerts_v3";
     private static final String PRAYER_TONE_CHANNEL_ID = "zad_prayer_tone";
+    private static final String IQAMA_CHANNEL_ID = "zad_iqama_v1";
     private static final String GENTLE_CHANNEL_ID = "zad_gentle_reminders_v3";
     private static final String AUDIO_FALLBACK_CHANNEL_ID = "zad_reminder_audio_fallback_v3";
     private static final String POWER_SAVER_CHANNEL_ID = "zad_power_saver_visual_v1";
@@ -106,10 +107,12 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
     /** What the user chose for this prayer: full, short, silent or none. */
     static String prayerMode(android.content.SharedPreferences p,String name) {
+        // The older «تفعيل الصلاة» switch wins when it is off: a prayer the user has
+        // switched off must never sound, whatever the newer per-prayer choice says.
+        if(!p.getBoolean("prayer_enabled_"+name,true)) return "none";
         String saved=p.getString("prayer_mode_"+name,null);
         if(saved!=null && (saved.equals("full")||saved.equals("short")||saved.equals("silent")||saved.equals("none"))) return saved;
         // An install that predates the per-prayer screen keeps behaving as it did.
-        if(!p.getBoolean("prayer_enabled_"+name,true)) return "none";
         if(!p.getBoolean("adhan_enabled",true)) return "silent";
         String legacy=p.getString("adhan_mode","adhan");
         if("off".equals(legacy)) return "silent";
@@ -231,23 +234,23 @@ public class ReminderReceiver extends BroadcastReceiver {
             if(!prefs.getBoolean("iqama_enabled_"+iqamaPrayer,false)) return;
             NotificationManager iqamaManager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
             if(iqamaManager==null) return;
+            String iqamaChannel=Build.VERSION.SDK_INT>=26?IQAMA_CHANNEL_ID:CHANNEL_ID;
             if(Build.VERSION.SDK_INT>=26){
-                NotificationChannel ch=new NotificationChannel(PRAYER_CHANNEL_ID,"إشعارات الصلاة الصامتة",NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("إشعار دخول وقت الصلاة ووقت الإقامة بدون صوت");
-                ch.setSound(null,null);
+                NotificationChannel ch=new NotificationChannel(IQAMA_CHANNEL_ID,"الإقامة",NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription("تذكير مسموع بوقت الإقامة بعد الأذان");
                 ch.enableVibration(true);
                 iqamaManager.createNotificationChannel(ch);
             }
             Intent openIqama=new Intent(context,HomeActivity.class);
             PendingIntent iqamaContent=PendingIntent.getActivity(context,0,openIqama,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            Notification.Builder iqamaBuilder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,PRAYER_CHANNEL_ID):new Notification.Builder(context);
+            Notification.Builder iqamaBuilder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,iqamaChannel):new Notification.Builder(context);
             iqamaBuilder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentTitle("الإقامة — صلاة "+iqamaPrayer)
                     .setContentText("حان وقت الإقامة لصلاة "+iqamaPrayer+".")
                     .setAutoCancel(true)
                     .setCategory(Notification.CATEGORY_REMINDER)
                     .setContentIntent(iqamaContent);
-            iqamaBuilder.setDefaults(Notification.DEFAULT_VIBRATE);
+            iqamaBuilder.setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);
             iqamaManager.notify(key.hashCode(),iqamaBuilder.build());
             return;
         }
@@ -316,14 +319,13 @@ public class ReminderReceiver extends BroadcastReceiver {
             audio.putExtra("play_dua_after",shortAdhan ? false : prefs.getBoolean("dua_after_adhan_enabled",true));
             if(shortAdhan) audio.putExtra("max_seconds",30);
             try {
-                if (!exactAlarmAudioAllowed) {
-                    prefs.edit().putString("adhan_last_start_error",
-                            "فعّل إذن المنبهات الدقيقة من إعدادات التذكيرات لتشغيل الأذان صوتيًا").apply();
-                } else {
-                    prefs.edit().remove("adhan_last_start_error").apply();
-                    if(Build.VERSION.SDK_INT>=26) context.startForegroundService(audio);
-                    else context.startService(audio);
-                }
+                // Play the adhan even when Android has not granted the exact-alarm
+                // permission. An inexact alarm may arrive a few minutes late, and a late
+                // adhan is far better than a silent one - which is what this gate used to
+                // cause, with nothing on screen but a notification.
+                prefs.edit().remove("adhan_last_start_error").apply();
+                if(Build.VERSION.SDK_INT>=26) context.startForegroundService(audio);
+                else context.startService(audio);
             } catch(Exception error) {
                 String detail = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
                 prefs.edit().putString("adhan_last_start_error", detail).apply();
@@ -344,6 +346,10 @@ public class ReminderReceiver extends BroadcastReceiver {
             prefs.edit().putLong(key,next).apply();
             schedule(context,key,next,title,false);
             scheduleApproachAlert(context,prayerName,next);
+            // Without this the iqama reminder only ever existed for the one day it was
+            // switched on: the daily advance re-armed the prayer and the approach alert
+            // and forgot the iqama.
+            scheduleIqama(context,prayerName,next);
             // The widget moves to the next prayer at the moment this one arrives, so it
             // does not depend on the launcher's own refresh period.
             PrayerWidget.refreshAll(context);NextPrayerNotification.update(context);
