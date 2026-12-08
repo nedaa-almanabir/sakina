@@ -622,7 +622,7 @@ public class RadioPlaybackService extends MediaSessionService {
 
     private PendingIntent openAppIntent() {
         String kind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "radio");
-        Class<?> destination = "dua".equals(kind) ? DuaActivity.class :
+        Class<?> destination = "dua".equals(kind) ? MainActivity.class :
                 ("quran_ayah".equals(kind) ? QuranTextActivity.class : ("quran".equals(kind) ? QuranListeningActivity.class :
                 "ruqyah".equals(kind) ? RuqyahActivity.class : RadioActivity.class));
         Intent open = new Intent(this, destination);
@@ -963,7 +963,7 @@ public class RadioPlaybackService extends MediaSessionService {
 
     private Notification buildPlaybackNotification(String title, String message) {
         String kind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "radio");
-        Class<?> destination = "dua".equals(kind) ? DuaActivity.class :
+        Class<?> destination = "dua".equals(kind) ? MainActivity.class :
                 ("quran_ayah".equals(kind) ? QuranTextActivity.class : ("quran".equals(kind) ? QuranListeningActivity.class :
                 "ruqyah".equals(kind) ? RuqyahActivity.class : RadioActivity.class));
         Intent open = new Intent(this, destination);
@@ -1029,7 +1029,7 @@ public class RadioPlaybackService extends MediaSessionService {
     private void showRadioFailure(String detail) {
         try {
             String kind = getSharedPreferences("zad_audio", MODE_PRIVATE).getString("active_kind", "radio");
-            Class<?> destination = "dua".equals(kind) ? DuaActivity.class : MainActivity.class;
+            Class<?> destination = "dua".equals(kind) ? MainActivity.class : MainActivity.class;
             Intent open = new Intent(this, destination);
             PendingIntent content = PendingIntent.getActivity(this, 7411, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
