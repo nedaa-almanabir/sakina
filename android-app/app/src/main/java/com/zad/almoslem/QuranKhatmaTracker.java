@@ -42,7 +42,12 @@ public final class QuranKhatmaTracker {
         return prefs(context).getStringSet(KEY_READ_PAGES, new HashSet<>()).size();
     }
 
+    /**
+     * Clears the recorded pages and the khatma plan together, so the reset button in the
+     * Ramadan screen cannot leave a plan pointing at pages that no longer exist.
+     */
     public static void reset(Context context) {
         prefs(context).edit().remove(KEY_READ_PAGES).apply();
+        KhatmaStore.resetAll(context);
     }
 }
