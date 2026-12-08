@@ -44,9 +44,10 @@ add(root,"بوصلة القبلة","تحديد اتجاه القبلة",QiblaAct
 add(root,"المكتبة الإسلامية","الكتب والسنة والأدعية",FaithLibraryActivity.class);
 add(root,"التقويم الهجري والميلادي","المناسبات والتواريخ",CalendarActivity.class);
 section(root,"☀️ الأذكار والأوراد");
-add(root,"مكتبة الأذكار","أذكار الصباح والمساء والنوم وبعد الصلاة مع النص والمصدر والعداد",AzkarActivity.class);
+add(root,"مكتبة الأذكار","٦١ ذكرًا في ٨ تصنيفات: الصباح والمساء والاستيقاظ والنوم وبعد الصلاة والهم والحزن والسفر والاستخارة، مع النص والمصدر والعداد",AzkarActivity.class);
 add(root,"وردي اليومي","متابعة الورد والأذكار اليومية",DailyWirdActivity.class);
 add(root,"ورد يوم الجمعة","أذكار وأعمال يوم الجمعة",FridayWirdActivity.class);
+add(root,"ختمة القرآن","تقسيم الختمة على أيام، ورد يومي بالجزء والصفحة، تقدمك، وتذكير بالورد",KhatmaActivity.class);
 section(root,"⚙️ إعدادات التطبيق");
 add(root,"حالة التنبيهات","التنبيهات الدقيقة والصلاحيات وأقرب موعد، وخطوات تشغيل ColorOS",AlarmHealthActivity.class);
 add(root,"اللغة والثيم","اختيار لغة الواجهة وتغيير ألوان التطبيق",LanguageSettingsActivity.class);
