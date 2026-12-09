@@ -119,7 +119,7 @@
 
   <h1>نداء – صلاة وذكر وقرآن</h1>
   <p class="desc">مواقيت الصلاة والأذان والقرآن الكريم في تطبيق واحد.</p>
-  <p class="version">الإصدار <span class="num">3.4.1</span></p>
+  <p class="version">الإصدار <span class="num" id="app-version">3.4.6</span></p>
 
   <a class="btn" href="dl.html">تحميل التطبيق</a>
   <p class="platform">التطبيق لأجهزة أندرويد</p>
@@ -127,5 +127,14 @@
   <div class="divider"></div>
   <p class="footer">نداء – تطبيق الصلاة والذكر والقرآن</p>
 </main>
+<script>
+fetch('version.json', {cache: 'no-store'})
+  .then(function (r) { return r.json(); })
+  .then(function (d) {
+    var n = document.getElementById('app-version');
+    if (n && d && d.versionName) { n.textContent = d.versionName; }
+  })
+  .catch(function () {});
+</script>
 </body>
 </html>
