@@ -217,7 +217,7 @@ jobs:
   # Any failed check stops the job before anything is published.
   publish:
     needs: build
-    if: github.ref == 'refs/heads/source-3.4.6-publish'
+    if: github.ref == 'refs/heads/source-3.4.7-publish'
     runs-on: ubuntu-latest
     permissions:
       contents: write
