@@ -28,6 +28,7 @@ try{setContentView(box);}catch(Throwable ignored){}
 }
 
 void startupAfterFirstFrame(){
+try{Updater.checkAndPrompt(this);}catch(Throwable ignored){}
 if(StartupTrace.status()==null)StartupTrace.bindStatus(bootStatus);
 try{AppThemeColors.apply(this);}catch(Throwable e){StartupTrace.crash(this,e);}
 StartupTrace.step(this,"theme ok");
