@@ -13,6 +13,7 @@ dependencies {
     implementation 'androidx.media3:media3-transformer:1.5.1'
     implementation 'androidx.media3:media3-effect:1.5.1'
     implementation 'androidx.media:media:1.7.0'
+    implementation 'androidx.core:core:1.13.1'
 }
 
 def releaseSigningReady = file("release-key.jks").exists() &&
@@ -28,8 +29,8 @@ android {
         applicationId 'com.zad.almoslem'
         minSdk 23
         targetSdk 36
-        versionCode 55
-        versionName '3.4.8'
+        versionCode 56
+        versionName '3.4.9'
     }
 
     signingConfigs {
