@@ -1,3 +1,4 @@
+# Publish branch for Nidaa 3.4.7 (versionCode 54).
 name: Build Zad Almoslem Android
 # Rebuild trigger: validate RemoteViews-compatible tasbeeh widget loading fix.
 
