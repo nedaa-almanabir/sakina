@@ -15,6 +15,13 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.content.Intent;
+import android.os.Build;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
+import android.widget.Toast;
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -29,6 +36,11 @@ public class AdhanSettingsActivity extends Activity {
     private static final String[] PRAYERS = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
     private static final String[] MODES = {"full", "short", "silent", "none"};
     private static final String[] MODE_LABELS = {"أذان كامل", "أذان قصير", "صامت", "بلا تنبيه"};
+    /** The reciters the app can play; the keys are the ones AdhanPlaybackService understands. */
+    private static final String[] VOICES = {"doha","basit","mustafa","husary","banna","rifaat","haram","mishary","shuaisha","nuinaa"};
+    private static final String[] VOICE_LABELS = {"أذان الدوحة","عبد الباسط عبد الصمد","مصطفى إسماعيل","محمود خليل الحصري","محمود علي البنا","الشيخ محمد رفعت","أذان الحرم المكي","مشاري راشد العفاسي","أبو العينين شعيشع","أحمد نعينع"};
+    private static final String[] FAJR_VOICES = {"doha","fajr_cairo","fajr_haram"};
+    private static final String[] FAJR_VOICE_LABELS = {"أذان الفجر — الدوحة","أذان الفجر — القاهرة","أذان الفجر — الحرم المكي"};
     private SharedPreferences prefs;
 
     private int dp(float n) { return (int) (n * getResources().getDisplayMetrics().density + .5f); }
@@ -155,6 +167,51 @@ public class AdhanSettingsActivity extends Activity {
             }
         });
         card.addView(group);
+
+        // The reciter was only reachable from the old main screen, which the app no
+        // longer opens; the choice lives here now, saved to the same preference keys
+        // the prayer alarm reads, so the adhan itself plays the chosen voice.
+        boolean fajr = "الفجر".equals(prayer);
+        final String[] voiceValues = fajr ? FAJR_VOICES : VOICES;
+        final String[] voiceLabels = fajr ? FAJR_VOICE_LABELS : VOICE_LABELS;
+        final String voiceKey = fajr ? "adhan_fajr_voice" : "adhan_voice_" + prayer;
+
+        LinearLayout voiceRow = new LinearLayout(this);
+        voiceRow.setOrientation(LinearLayout.HORIZONTAL);
+        voiceRow.setGravity(Gravity.CENTER_VERTICAL);
+        voiceRow.setPadding(0, dp(10), 0, 0);
+        voiceRow.addView(label("صوت المؤذن", 13, AppThemeColors.text(this), true));
+        final Spinner voiceSpinner = new Spinner(this);
+        voiceSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, voiceLabels));
+        voiceSpinner.setSelection(Math.max(0, Arrays.asList(voiceValues).indexOf(prefs.getString(voiceKey, "doha"))));
+        LinearLayout.LayoutParams spinnerParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        spinnerParams.leftMargin = dp(8);
+        voiceRow.addView(voiceSpinner, spinnerParams);
+        voiceSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                prefs.edit().putString(voiceKey, voiceValues[position]).apply();
+            }
+        });
+        card.addView(voiceRow);
+
+        Button voiceTest = new Button(this);
+        voiceTest.setText("تجربة صوت المؤذن");
+        voiceTest.setTextSize(12);
+        voiceTest.setOnClickListener(v -> {
+            Intent play = new Intent(AdhanSettingsActivity.this, AdhanPlaybackService.class);
+            play.setAction(AdhanPlaybackService.ACTION_PLAY);
+            play.putExtra("prayer", prayer);
+            play.putExtra("voice", prefs.getString(voiceKey, "doha"));
+            play.putExtra("play_dua_after", false);
+            play.putExtra("test_playback", true);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(play); else startService(play);
+            } catch (Exception error) {
+                Toast.makeText(AdhanSettingsActivity.this, "تعذر تشغيل التجربة: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+        card.addView(voiceTest);
 
         final LinearLayout iqamaRow = new LinearLayout(this);
         iqamaRow.setOrientation(LinearLayout.HORIZONTAL);
