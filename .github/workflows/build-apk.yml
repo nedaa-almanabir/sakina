@@ -1,3 +1,4 @@
+# Publish branch for Nidaa 3.4.9 (versionCode 56).
 name: Build Zad Almoslem Android
 # Rebuild trigger: validate RemoteViews-compatible tasbeeh widget loading fix.
 
@@ -18,7 +19,7 @@ on:
       - 'admin.html'
       - 'content-admin.html'
       - 'firestore.rules'
-    branches: [main, source-3.4.6, source-3.4.7, source-3.4.7-publish, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
+    branches: [main, source-3.4.6, source-3.4.7, source-3.4.7-publish, source-3.4.8, source-3.4.8-publish, source-3.4.9, source-3.4.9-publish, feat/per-prayer-adhan-voices, native-android-app, feature/firebase-content-sync, feature/firebase-admin-panel, update-v3-prayer-mushaf-tabs, release/google-play-readiness]
 
 jobs:
   build:
@@ -216,7 +217,7 @@ jobs:
   # Any failed check stops the job before anything is published.
   publish:
     needs: build
-    if: github.ref == 'refs/heads/source-3.4.6-publish'
+    if: github.ref == 'refs/heads/source-3.4.9-publish'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -251,8 +252,8 @@ jobs:
           AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
           "$AAPT2" dump badging "$APK" > /tmp/badging.txt
           grep -q "package: name='com.zad.almoslem'" /tmp/badging.txt
-          grep -q "versionCode='54'" /tmp/badging.txt
-          grep -q "versionName='3.4.7'" /tmp/badging.txt
+          grep -q "versionCode='56'" /tmp/badging.txt
+          grep -q "versionName='3.4.9'" /tmp/badging.txt
           echo "badging: $(grep '^package:' /tmp/badging.txt)"
 
       - name: Verify the signature matches the published certificate
@@ -300,15 +301,15 @@ jobs:
           path = "version.json"
           with open(path, encoding="utf-8") as handle:
               data = json.load(handle)
-          data["versionCode"] = 54
-          data["versionName"] = "3.4.7"
+          data["versionCode"] = 56
+          data["versionName"] = "3.4.9"
           data["apkUrl"] = "https://nedaa-almanabir.github.io/sakina/zad-almoslem.apk"
           data["downloadPage"] = "https://nedaa-almanabir.github.io/sakina/"
           data["sizeBytes"] = int(os.environ["SIZE"])
           data["sha256"] = os.environ["SHA"]
           data["commit"] = os.environ["COMMIT"]
           data["publishedAt"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-          data["notes"] = "اختيار صوت المؤذن رجع تاني جوه شاشة «الأذان والتنبيهات»: لكل صلاة تختار المؤذن اللي تحبه من ١٠ أصوات، وأذان الفجر ليه ٣ أصوات خاصة بيه، والاختيار بيتخزن وبيتطبق على الأذان والتنبيه، وفيه زر «تجربة صوت المؤذن» تسمع بيه الصوت قبل ما تختار."
+          data["notes"] = "التطبيق بقى يبلّغك بنفسه لما ينزل إصدار جديد: أول ما تفتحه بيسأل عن آخر نسخة على الموقع، ولو فيه تحديث بيعرض «يتوفر إصدار جديد» بزر «تحديث الآن» ينزّل الـAPK ويتحقق من الحجم والبصمة ويثبّته من جوه التطبيق، أو «لاحقًا» لو مش دلوقتي."
           with open(path, "w", encoding="utf-8") as handle:
               json.dump(data, handle, ensure_ascii=False, indent=2)
               handle.write("\n")
