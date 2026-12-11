@@ -78,6 +78,29 @@ public class AdhanSettingsActivity extends Activity {
         intro.setPadding(0, dp(6), 0, dp(12));
         root.addView(intro);
 
+        // The classic adhan settings screen (MainActivity) is where the reciter, the
+        // per-prayer volume and the post-adhan dua live; the app stopped opening it, so
+        // the way in is a plain button here. Both screens write the same preferences.
+        LinearLayout classicCard = new LinearLayout(this);
+        classicCard.setOrientation(LinearLayout.VERTICAL);
+        classicCard.setPadding(dp(14), dp(12), dp(14), dp(12));
+        GradientDrawable classicBg = new GradientDrawable();
+        classicBg.setColor(AppThemeColors.surface(this));
+        classicBg.setCornerRadius(dp(15));
+        classicCard.setBackground(classicBg);
+        classicCard.addView(label("اختيار صوت المؤذن", 15, AppThemeColors.text(this), true));
+        TextView classicHint = label("شاشة إعدادات الأذان الكلاسيكية: اختيار المؤذن لكل صلاة، مستوى صوت الأذان، ودعاء ما بعد الأذان.", 12, AppThemeColors.muted(this), false);
+        classicHint.setPadding(0, dp(4), 0, dp(8));
+        classicCard.addView(classicHint);
+        Button classicButton = new Button(this);
+        classicButton.setText("إعدادات الأذان الكلاسيكية");
+        classicButton.setOnClickListener(v -> startActivity(new Intent(AdhanSettingsActivity.this, MainActivity.class)));
+        classicCard.addView(classicButton);
+        LinearLayout.LayoutParams classicParams = new LinearLayout.LayoutParams(-1, -2);
+        classicParams.bottomMargin = dp(10);
+        classicCard.setLayoutParams(classicParams);
+        root.addView(classicCard);
+
         root.addView(nextPrayerSwitch());
 
         for (String prayer : PRAYERS) root.addView(card(prayer));
