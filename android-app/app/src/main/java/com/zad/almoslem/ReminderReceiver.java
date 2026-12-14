@@ -267,21 +267,115 @@ public class ReminderReceiver extends BroadcastReceiver {
             else cancel(context,"approach_"+name);
         }
     }
+    /**
+     * Re-arms every reminder this app owns: prayers (with their iqama), daily athkar, the
+     * gentle reminder, Ramadan, the khatma and the widgets. Called on boot and on every app
+     * open, because a force-stop or a battery sweep drops alarms without telling anyone.
+     */
+    public static void rearmAll(Context context) {
+        ensureDefaultDailyReminders(context);
+        RamadanReminderReceiver.scheduleAll(context);
+        android.content.SharedPreferences p=context.getSharedPreferences("zad_reminders",Context.MODE_PRIVATE);
+        if(p.getBoolean("gentle_enabled",false)) scheduleGentleReminder(context);
+        for(String key:new String[]{"morning","evening","qiyam"}) {
+            if(p.getBoolean(key+"_enabled",false))
+                scheduleDaily(context,key,p.getInt(key+"_hour",7),p.getInt(key+"_minute",0),p.getString(key+"_title","تذكير من نداء"));
+        }
+        for(String name:new String[]{"الفجر","الظهر","العصر","المغرب","العشاء"}) {
+            if(!p.getBoolean("prayer_enabled_"+name,true)) continue;
+            int hour=p.getInt("native_time_hour_"+name,-1);
+            int minute=p.getInt("native_time_minute_"+name,0);
+            long now=System.currentTimeMillis();
+            if(hour>=0&&hour<=23&&minute>=0&&minute<=59) {
+                String zoneId=p.getString("native_city_timezone","");
+                if(zoneId.isEmpty()&&"Egypt".equals(p.getString("native_country","Egypt")))zoneId="Africa/Cairo";
+                if(zoneId.isEmpty())zoneId=java.util.TimeZone.getDefault().getID();
+                Calendar next=Calendar.getInstance(java.util.TimeZone.getTimeZone(zoneId));
+                next.set(Calendar.HOUR_OF_DAY,hour);
+                next.set(Calendar.MINUTE,minute);
+                next.set(Calendar.SECOND,0);
+                next.set(Calendar.MILLISECOND,0);
+                if(next.getTimeInMillis()<=now) next.add(Calendar.DAY_OF_YEAR,1);
+                schedulePrayer(context,name,next.getTimeInMillis());
+            } else {
+                long at=p.getLong("prayer_"+name,0L);
+                if(at>now) schedulePrayer(context,name,at);
+            }
+        }
+        KhatmaReminderReceiver.scheduleNext(context);
+        PrayerWidget.refreshAll(context);
+        NextPrayerNotification.update(context);
+    }
+
     private static void schedule(Context context,String key,long at,String title,boolean daily) {
         AlarmManager am=(AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
         Intent i=new Intent(context,ReminderReceiver.class);
         i.putExtra("key",key); i.putExtra("title",title); i.putExtra("daily",daily);
         int id=key.hashCode();
         PendingIntent pi=PendingIntent.getBroadcast(context,id,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        if(Build.VERSION.SDK_INT>=23) {
-            if(Build.VERSION.SDK_INT>=31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
-            else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi);
-        } else am.setExact(AlarmManager.RTC_WAKEUP,at,pi);
+        arm(context,at,pi,title);
+        armBackup(context,key,at,title,daily);
+    }
+
+    /**
+     * Arms an alarm the system treats as a user alarm (setAlarmClock): it fires in Doze and is
+     * never deferred the way setExactAndAllowWhileIdle can be. Without the exact-alarm
+     * permission the call throws, and the fallback is no longer silent - the user is told.
+     */
+    static void arm(Context context,long at,PendingIntent pi,String label) {
+        AlarmManager am=(AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
+        if(am==null) return;
+        Intent show=new Intent(context,HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent showPi=PendingIntent.getActivity(context,4242,show,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        try {
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at,showPi),pi);
+        } catch(SecurityException blocked) {
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi); } catch(Exception ignored) {}
+            postExactAlarmBlocked(context);
+        }
+    }
+
+    /** A second chance 90 seconds later: if the first alarm never reached us, this one does. */
+    private static void armBackup(Context context,String key,long at,String title,boolean daily) {
+        AlarmManager am=(AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
+        if(am==null) return;
+        Intent i=new Intent(context,ReminderReceiver.class);
+        i.putExtra("key",key); i.putExtra("title",title); i.putExtra("daily",daily); i.putExtra("backup",true);
+        PendingIntent pi=PendingIntent.getBroadcast(context,key.hashCode()+1,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at+90000L,pi); } catch(Exception ignored) {}
+    }
+
+    /** Tells the user the system is blocking exact alarms; a silent downgrade loses the adhan. */
+    static void postExactAlarmBlocked(Context context) {
+        try {
+            NotificationManager nm=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if(nm==null) return;
+            if(Build.VERSION.SDK_INT>=26 && nm.getNotificationChannel("zad_alarm_health")==null) {
+                android.app.NotificationChannel channel=new android.app.NotificationChannel("zad_alarm_health","حالة التنبيهات",NotificationManager.IMPORTANCE_HIGH);
+                channel.setDescription("تنبيهات عن أعذار النظام التي قد تمنع الأذان من الضرب في وقته");
+                nm.createNotificationChannel(channel);
+            }
+            Intent open=new Intent(context,AlarmHealthActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi=PendingIntent.getActivity(context,4243,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            String body="النظام مانع التنبيهات الدقيقة لنداء، فالأذان ممكن يتأخر أو ميجيش. اضغط لتفعيلها من إعدادات التنبيهات.";
+            android.app.Notification.Builder builder = Build.VERSION.SDK_INT>=26
+                    ? new android.app.Notification.Builder(context,"zad_alarm_health")
+                    : new android.app.Notification.Builder(context);
+            builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                    .setContentTitle("الأذان مش مضمون في وقته")
+                    .setContentText(body)
+                    .setStyle(new android.app.Notification.BigTextStyle().bigText(body))
+                    .setAutoCancel(true)
+                    .setContentIntent(pi);
+            nm.notify(9150,builder.build());
+        } catch(Throwable ignored) {}
     }
     private static void cancel(Context context,String key) {
         Intent i=new Intent(context,ReminderReceiver.class);
         PendingIntent pi=PendingIntent.getBroadcast(context,key.hashCode(),i,PendingIntent.FLAG_NO_CREATE|PendingIntent.FLAG_IMMUTABLE);
         if(pi!=null){((AlarmManager)context.getSystemService(Context.ALARM_SERVICE)).cancel(pi);pi.cancel();}
+        PendingIntent backup=PendingIntent.getBroadcast(context,key.hashCode()+1,i,PendingIntent.FLAG_NO_CREATE|PendingIntent.FLAG_IMMUTABLE);
+        if(backup!=null){((AlarmManager)context.getSystemService(Context.ALARM_SERVICE)).cancel(backup);backup.cancel();}
     }
     private static final String SILENT_PREFS = "zad_reminders";
     private static void activateSilentMode(Context context,String prayerName) {
@@ -326,6 +420,13 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
         if (intent == null) return;
         String key=intent.getStringExtra("key"),title=intent.getStringExtra("title");
+        if(key!=null&&intent.getBooleanExtra("backup",false)) {
+            long fired=context.getSharedPreferences("zad_reminders",Context.MODE_PRIVATE).getLong("fired_"+key,0L);
+            if(fired>0L&&System.currentTimeMillis()-fired<180000L) return;
+        }
+        if(key!=null&&!intent.getBooleanExtra("backup",false)) {
+            context.getSharedPreferences("zad_reminders",Context.MODE_PRIVATE).edit().putLong("fired_"+key,System.currentTimeMillis()).apply();
+        }
         if(key==null)return;
         boolean prayer=key.startsWith("prayer_");
         android.content.SharedPreferences prefs=context.getSharedPreferences("zad_reminders",Context.MODE_PRIVATE);
