@@ -99,6 +99,19 @@ public class AlarmHealthActivity extends Activity {
         });
         root.addView(fixExact);
 
+        Button fixBattery = new Button(this);
+        fixBattery.setText("إلغاء تحسين البطارية لنداء");
+        fixBattery.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+            } catch (Exception error) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } catch (Exception ignored) {}
+            }
+        });
+        root.addView(fixBattery);
+
         Button testIqama = new Button(this);
         testIqama.setText("جرّب صوت الإقامة");
         testIqama.setOnClickListener(v -> {
@@ -170,6 +183,15 @@ public class AlarmHealthActivity extends Activity {
         statusBox.addView(line(exact, exact
                 ? "التنبيهات الدقيقة مسموحة: الأذان والتذكيرات يضربون في الدقيقة المحددة."
                 : "التنبيهات الدقيقة غير مسموحة: النظام سيؤخر التنبيه إلى أقرب نافذة سماح له، وقد يتأخر دقائق. اسمح بها من الزر أسفل الشاشة."));
+
+        boolean batteryFree = true;
+        if (Build.VERSION.SDK_INT >= 23) {
+            android.os.PowerManager power = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            batteryFree = power != null && power.isIgnoringBatteryOptimizations(getPackageName());
+        }
+        statusBox.addView(line(batteryFree, batteryFree
+                ? "تحسين البطارية متوقف لنداء: النظام مش هيقيّد التطبيق في الخلفية."
+                : "تحسين البطارية شغال على نداء: النظام ممكن يقيّد التطبيق ويأخر الأذان أو يمنعه. أوقفه من الزر أسفل الشاشة (وإن لم يفتح، اختَر «غير مقيّد» من إعدادات البطارية)."));
 
         if (Build.VERSION.SDK_INT >= 26 && notifications != null) {
             for (String channelId : new String[]{"zad_iqama_v2", "zad_iqama_v2_playback"}) {
