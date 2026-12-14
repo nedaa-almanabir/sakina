@@ -63,14 +63,9 @@ if(manager==null||manager.canScheduleExactAlarms())return;
 android.content.SharedPreferences p=getSharedPreferences("zad_reminders",MODE_PRIVATE);
 if(p.getBoolean("exact_alarm_prompt_shown",false))return;
 p.edit().putBoolean("exact_alarm_prompt_shown",true).apply();
-new android.app.AlertDialog.Builder(this)
-.setTitle("تشغيل الأذان في وقته")
-.setMessage("حتى يشتغل الأذان في وقته بالضبط، اسمح لنداء بالمنبهات والتذكيرات الدقيقة من إعدادات الهاتف. بدون هذا الإذن قد يتأخر الأذان دقائق، ولن يشتغل تلقائيًا في الخلفية.")
-.setPositiveButton("فتح الإعدادات",(dialog,which)->{
-try{startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName())));}
-catch(Exception error){android.util.Log.e("ZadStartup","Could not open exact alarm settings",error);}
-})
-.setNegativeButton("لاحقًا",null).show();
+// Open the system screen straight away instead of only describing it: without this
+// permission the alarms fall back to inexact and a prayer can arrive minutes late.
+startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+getPackageName())));
 }catch(Throwable error){StartupTrace.crash(this,error);}
 }
 
@@ -136,11 +131,8 @@ if(show)prayerHero.setBackgroundResource(R.drawable.azhar_mosque_bg);else prayer
 @Override protected void onResume(){super.onResume();if(times[0]!=null)refreshTimes();visualHandler.removeCallbacks(visualTicker);visualHandler.post(visualTicker);armAlarmsInBackground();}
 void armAlarmsInBackground(){
 new Thread(()->{
-try{
-android.content.SharedPreferences p=getSharedPreferences("zad_reminders",MODE_PRIVATE);
-for(String prayer:prayers){int h=p.getInt("native_time_hour_"+prayer,-1);if(h>=0&&p.getBoolean("prayer_enabled_"+prayer,true)){Calendar next=Calendar.getInstance();next.set(Calendar.HOUR_OF_DAY,h);next.set(Calendar.MINUTE,p.getInt("native_time_minute_"+prayer,0));next.set(Calendar.SECOND,0);next.set(Calendar.MILLISECOND,0);if(next.getTimeInMillis()<=System.currentTimeMillis())next.add(Calendar.DAY_OF_YEAR,1);ReminderReceiver.schedulePrayer(this,prayer,next.getTimeInMillis());}}
-RamadanReminderReceiver.scheduleAll(this);
-}catch(Throwable e){StartupTrace.crash(this,e);}
+try{ReminderReceiver.rearmAll(this);}
+catch(Throwable e){StartupTrace.crash(this,e);}
 },"zad-alarms").start();
 }
 @Override protected void onPause(){visualHandler.removeCallbacks(visualTicker);super.onPause();}
