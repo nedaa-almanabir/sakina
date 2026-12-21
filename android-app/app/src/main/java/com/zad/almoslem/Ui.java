@@ -166,6 +166,39 @@ public final class Ui {
         }
     }
 
+    public interface Pick { void onPick(int index); }
+
+    /** Two-option (or more) segmented switch, the same shape everywhere it appears. */
+    public static LinearLayout segmented(final Activity a, String[] labels, int selected, final Pick pick) {
+        final LinearLayout seg = new LinearLayout(a);
+        seg.setOrientation(LinearLayout.HORIZONTAL);
+        seg.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        seg.setBackground(round(a, soft(a), 14));
+        seg.setPadding(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
+        for (String label : labels) {
+            TextView opt = text(a, label, 12, muted(a), true);
+            opt.setGravity(Gravity.CENTER);
+            opt.setPadding(dp(a, 18), dp(a, 7), dp(a, 18), dp(a, 7));
+            seg.addView(opt, new LinearLayout.LayoutParams(-2, -2));
+        }
+        paintSegmented(a, seg, selected);
+        for (int i = 0; i < seg.getChildCount(); i++) {
+            final int index = i;
+            seg.getChildAt(i).setOnClickListener(v -> { paintSegmented(a, seg, index); pick.onPick(index); });
+        }
+        return seg;
+    }
+
+    public static void paintSegmented(Activity a, LinearLayout seg, int selected) {
+        if (seg == null) return;
+        for (int i = 0; i < seg.getChildCount(); i++) {
+            TextView item = (TextView) seg.getChildAt(i);
+            boolean on = i == selected;
+            item.setTextColor(on ? Color.WHITE : muted(a));
+            item.setBackground(on ? round(a, primary(a), 10) : round(a, Color.TRANSPARENT, 10));
+        }
+    }
+
     /** Solid primary action button with a rounded, flat look. */
     public static TextView button(Activity a, String label, boolean filled, final Runnable action) {
         TextView b = text(a, label, 14f, filled ? Color.WHITE : primary(a), true);

@@ -112,6 +112,8 @@ public class MushafPageActivity extends Activity {
         tools.setText("☰ أدوات المصحف");
         tools.setTextSize(14);
         tools.setAllCaps(false);
+        tools.setTextColor(Ui.primary(this));
+        tools.setBackground(Ui.card(this));
         toolbar.addView(tools, new LinearLayout.LayoutParams(-1, dp(38)));
         tools.setOnClickListener(v -> showMushafTools());
         LinearLayout.LayoutParams toolbarLp = new LinearLayout.LayoutParams(-1, dp(38));
@@ -183,8 +185,15 @@ public class MushafPageActivity extends Activity {
         previous.setText("السابق");
         next = new Button(this);
         next.setText("التالي");
-        nav.addView(previous, new LinearLayout.LayoutParams(0, dp(34), 1));
-        nav.addView(next, new LinearLayout.LayoutParams(0, dp(34), 1));
+        nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        previous.setAllCaps(false); next.setAllCaps(false);
+        previous.setTextSize(13); next.setTextSize(13);
+        previous.setTextColor(Ui.primary(this)); next.setTextColor(Ui.primary(this));
+        previous.setBackground(Ui.card(this)); next.setBackground(Ui.card(this));
+        LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(0, dp(44), 1);
+        prevLp.setMarginEnd(dp(8));
+        nav.addView(previous, prevLp);
+        nav.addView(next, new LinearLayout.LayoutParams(0, dp(44), 1));
         root.addView(nav);
         previous.setOnClickListener(v -> { if (page > 1) showPage(page - 1); });
         next.setOnClickListener(v -> { if (page < 604) showPage(page + 1); });

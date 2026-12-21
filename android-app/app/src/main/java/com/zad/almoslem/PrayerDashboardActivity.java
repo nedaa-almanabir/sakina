@@ -163,6 +163,17 @@ public class PrayerDashboardActivity extends Activity {
         adhanNow=label("الصلاة نورٌ وطمأنينة",15,Color.WHITE,true);adhanNow.setGravity(Gravity.CENTER);
         nextCountdown=label("جارٍ حساب الصلاة القادمة...",14,Color.WHITE,false);nextCountdown.setGravity(Gravity.CENTER);
         hero.addView(title);hero.addView(adhanNow);hero.addView(nextCountdown);root.addView(hero,full());
+        TextView clockTitle=label("تنسيق عرض الوقت",14,AppThemeColors.text(this),true);
+        clockTitle.setPadding(0,dp(4),0,dp(4));root.addView(clockTitle,full());
+        final LinearLayout clockSeg=Ui.segmented(this,new String[]{"24 ساعة","12 ساعة"},prefs.getBoolean("prayer_time_format_24",true)?0:1,index->{
+            prefs.edit().putBoolean("prayer_time_format_24",index==0).apply();
+            refreshCountdowns();
+        });
+        LinearLayout.LayoutParams clockSegLp=new LinearLayout.LayoutParams(-2,-2);
+        clockSegLp.gravity=Gravity.END;clockSegLp.topMargin=Ui.dp(this,2);
+        root.addView(clockSeg,clockSegLp);
+
+
 
         root.addView(Ui.sectionTitle(this,"الدولة والمدينة"));
         countrySpinner=new Spinner(this);countrySpinner.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,COUNTRIES));
@@ -208,22 +219,6 @@ public class PrayerDashboardActivity extends Activity {
 
         root.addView(Ui.sectionTitle(this,"الصلوات الخمس"));
 
-        TextView clockTitle=label("تنسيق عرض الوقت",14,AppThemeColors.text(this),true);
-        clockTitle.setPadding(0,dp(4),0,dp(4));root.addView(clockTitle,full());
-        RadioGroup clockFormat=new RadioGroup(this);
-        clockFormat.setOrientation(RadioGroup.HORIZONTAL);
-        clockFormat.setGravity(Gravity.CENTER);
-        RadioButton format24=new RadioButton(this);format24.setText("24 ساعة");format24.setId(View.generateViewId());
-        RadioButton format12=new RadioButton(this);format12.setText("12 ساعة");format12.setId(View.generateViewId());
-        clockFormat.addView(format24);clockFormat.addView(format12);
-        boolean use24=prefs.getBoolean("prayer_time_format_24",true);
-        clockFormat.check(use24?format24.getId():format12.getId());
-        clockFormat.setOnCheckedChangeListener((group,checkedId)->{
-            prefs.edit().putBoolean("prayer_time_format_24",checkedId==format24.getId()).apply();
-            refreshCountdowns();
-        });
-        root.addView(clockFormat,full());
-
         String[] icons={"🌅","☀️","🌤️","🌇","🌙"};
         for(int i=0;i<5;i++){
             LinearLayout card=col();card.setPadding(dp(14),dp(10),dp(14),dp(10));card.setBackground(bg(AppThemeColors.surface(this),15));
@@ -243,7 +238,7 @@ public class PrayerDashboardActivity extends Activity {
             bindTrackerCheckbox(i);
             root.addView(cb,full());
         }
-        Button reset=new Button(this);reset.setText("إعادة تعيين متتبع اليوم");root.addView(reset,full());reset.setOnClickListener(v->{for(String p:PRAYERS)prefs.edit().remove(trackerKey(p)).apply();recreate();});
+        Button reset=new Button(this);reset.setText("إعادة تعيين متتبع اليوم");reset.setAllCaps(false);reset.setTextColor(Ui.primary(this));reset.setTextSize(14);reset.setBackground(Ui.card(this));root.addView(reset,new LinearLayout.LayoutParams(-1,Ui.dp(this,48)));reset.setOnClickListener(v->{for(String p:PRAYERS)prefs.edit().remove(trackerKey(p)).apply();recreate();});
         Button settings=new Button(this);settings.setText("إعدادات الأذان وأصوات المؤذنين");settings.setAllCaps(false);settings.setTextColor(Ui.primary(this));settings.setTextSize(14);settings.setBackground(Ui.card(this));root.addView(settings,new LinearLayout.LayoutParams(-1,Ui.dp(this,50)));settings.setOnClickListener(v->finish());
         refreshTracker();refreshCountdowns();
     }

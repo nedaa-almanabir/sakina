@@ -2,7 +2,7 @@ package com.zad.almoslem;
 import android.Manifest;import android.app.Activity;import android.content.pm.PackageManager;import android.os.Build;import java.util.Calendar;import android.content.Intent;import android.graphics.Color;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.os.Bundle;import android.os.Handler;import android.os.Looper;import android.view.Gravity;import android.view.View;import android.widget.*;
 import java.util.Locale;
 public class HomeActivity extends Activity{
-String[] prayers={"الفجر","الظهر","العصر","المغرب","العشاء"};TextView[] times=new TextView[5];TextView sunriseTime;LinearLayout prayerHero;TextView nextPrayerLine;TextView timeFormat24;TextView timeFormat12;TextView bootStatus;volatile boolean screenBuilt;Handler visualHandler=new Handler(Looper.getMainLooper());Runnable visualTicker=new Runnable(){public void run(){refreshAdhanVisual();visualHandler.postDelayed(this,1000);}};int dp(float n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
+String[] prayers={"الفجر","الظهر","العصر","المغرب","العشاء"};TextView[] times=new TextView[5];TextView sunriseTime;LinearLayout prayerHero;TextView nextPrayerLine;TextView clockView;LinearLayout timeSeg;TextView bootStatus;volatile boolean screenBuilt;Handler visualHandler=new Handler(Looper.getMainLooper());Runnable visualTicker=new Runnable(){public void run(){tickClock();refreshAdhanVisual();visualHandler.postDelayed(this,1000);}};int dp(float n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
 GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
 TextView label(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(Gravity.CENTER);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
 void open(Class<?> c){startActivity(new Intent(this,c));}
@@ -108,10 +108,9 @@ hero.setBackground(Ui.round(this,Ui.primary(this),24));
 TextView brand=Ui.text(this,"نداء",21,Color.WHITE,true);brand.setGravity(Gravity.CENTER);hero.addView(brand);
 TextView tag=Ui.text(this,"صلاة وذكر وقرآن",11.5f,Color.rgb(224,212,176),false);tag.setGravity(Gravity.CENTER);
 LinearLayout.LayoutParams tagLp=new LinearLayout.LayoutParams(-2,-2);tagLp.topMargin=Ui.dp(this,4);hero.addView(tag,tagLp);
-TextClock clock=new TextClock(this);clock.setFormat12Hour("HH:mm");clock.setFormat24Hour("HH:mm");
-clock.setTextSize(40);clock.setTextColor(Color.WHITE);clock.setGravity(Gravity.CENTER);
-clock.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-LinearLayout.LayoutParams clockLp=new LinearLayout.LayoutParams(-2,-2);clockLp.topMargin=Ui.dp(this,12);hero.addView(clock,clockLp);
+clockView=Ui.text(this,"",40,Color.WHITE,true);clockView.setGravity(Gravity.CENTER);
+LinearLayout.LayoutParams clockLp=new LinearLayout.LayoutParams(-2,-2);clockLp.topMargin=Ui.dp(this,12);hero.addView(clockView,clockLp);
+tickClock();
 nextPrayerLine=Ui.text(this,"جارٍ حساب الصلاة القادمة…",12.5f,Color.rgb(238,229,199),true);
 nextPrayerLine.setGravity(Gravity.CENTER);
 LinearLayout.LayoutParams nextLp=new LinearLayout.LayoutParams(-2,-2);nextLp.topMargin=Ui.dp(this,10);hero.addView(nextPrayerLine,nextLp);
@@ -120,14 +119,19 @@ ayah.setGravity(Gravity.CENTER);
 LinearLayout.LayoutParams ayahLp=new LinearLayout.LayoutParams(-2,-2);ayahLp.topMargin=Ui.dp(this,14);hero.addView(ayah,ayahLp);
 root.addView(hero,new LinearLayout.LayoutParams(-1,-2));
 
-LinearLayout stripHeader=new LinearLayout(this);stripHeader.setOrientation(0);stripHeader.setGravity(Gravity.CENTER_VERTICAL);
-stripHeader.setPadding(0,Ui.dp(this,18),0,Ui.dp(this,8));
-TextView stripTitle=Ui.text(this,"مواقيت اليوم",15.5f,Ui.ink(this),true);
-stripHeader.addView(stripTitle,new LinearLayout.LayoutParams(0,-2,1f));
-TextView detail=Ui.text(this,"بالتفصيل ‹",12,Ui.primary(this),true);
-detail.setPadding(Ui.dp(this,8),0,0,0);
-detail.setOnClickListener(v->open(PrayerDashboardActivity.class));stripHeader.addView(detail);
-root.addView(stripHeader,new LinearLayout.LayoutParams(-1,-2));
+String headerLine = "مواقيت اليوم  بالتفصيل";
+android.text.SpannableString headerText = new android.text.SpannableString(headerLine);
+headerText.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, headerLine.indexOf("  "), 0);
+int detailStart = headerLine.indexOf("بالتفصيل");
+headerText.setSpan(new android.text.style.ForegroundColorSpan(Ui.primary(this)), detailStart, headerLine.length(), 0);
+TextView stripTitle = new TextView(this);
+stripTitle.setText(headerText);
+stripTitle.setTextSize(15.5f);
+stripTitle.setTextColor(Ui.ink(this));
+stripTitle.setGravity(Gravity.START);
+stripTitle.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 8));
+stripTitle.setOnClickListener(v -> open(PrayerDashboardActivity.class));
+root.addView(stripTitle);
 
 LinearLayout prayerCard=new LinearLayout(this);prayerCard.setOrientation(0);
 prayerCard.setPadding(Ui.dp(this,6),Ui.dp(this,12),Ui.dp(this,6),Ui.dp(this,12));
@@ -156,24 +160,13 @@ LinearLayout.LayoutParams actLp2=new LinearLayout.LayoutParams(0,-2,1f);actLp2.t
 actions.addView(Ui.button(this,"الأذان والتنبيهات",false,()->open(AdhanSettingsActivity.class)),actLp2);
 root.addView(actions);
 
-timeFormat24=Ui.text(this,"24 ساعة",12,Color.WHITE,true);
-timeFormat12=Ui.text(this,"12 ساعة",12,Ui.muted(this),true);
-LinearLayout seg=new LinearLayout(this);seg.setOrientation(0);seg.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-seg.setBackground(Ui.round(this,Ui.soft(this),14));
-seg.setPadding(Ui.dp(this,4),Ui.dp(this,4),Ui.dp(this,4),Ui.dp(this,4));
-TextView[] segs={timeFormat24,timeFormat12};
-for(int i=0;i<segs.length;i++){
-final boolean use24=i==0;
-TextView opt=segs[i];
-opt.setGravity(Gravity.CENTER);
-opt.setPadding(Ui.dp(this,18),Ui.dp(this,7),Ui.dp(this,18),Ui.dp(this,7));
-opt.setOnClickListener(v->{getSharedPreferences("zad_reminders",MODE_PRIVATE).edit().putBoolean("prayer_time_format_24",use24).apply();paintTimeFormat();refreshTimes();});
-seg.addView(opt,new LinearLayout.LayoutParams(-2,-2));
-}
+timeSeg=Ui.segmented(this,new String[]{"24 ساعة","12 ساعة"},getSharedPreferences("zad_reminders",MODE_PRIVATE).getBoolean("prayer_time_format_24",true)?0:1,index->{
+getSharedPreferences("zad_reminders",MODE_PRIVATE).edit().putBoolean("prayer_time_format_24",index==0).apply();
+refreshTimes();
+});
 LinearLayout.LayoutParams segLp=new LinearLayout.LayoutParams(-2,-2);
 segLp.topMargin=Ui.dp(this,12);segLp.gravity=Gravity.END;
-root.addView(seg,segLp);
-paintTimeFormat();
+root.addView(timeSeg,segLp);
 
 root.addView(Ui.sectionTitle(this,"تصفّح عبادتك"));
 java.util.List<View> tiles=new java.util.ArrayList<>();
@@ -189,12 +182,15 @@ refreshTimes();PrayerWidget.refreshAll(this);NextPrayerNotification.update(this)
 }
 
 void paintTimeFormat(){
-if(timeFormat24==null||timeFormat12==null)return;
+if(timeSeg==null)return;
 boolean use24=getSharedPreferences("zad_reminders",MODE_PRIVATE).getBoolean("prayer_time_format_24",true);
-timeFormat24.setTextColor(use24?Color.WHITE:Ui.muted(this));
-timeFormat12.setTextColor(use24?Ui.muted(this):Color.WHITE);
-timeFormat24.setBackground(use24?Ui.round(this,Ui.primary(this),10):Ui.round(this,Color.TRANSPARENT,10));
-timeFormat12.setBackground(use24?Ui.round(this,Color.TRANSPARENT,10):Ui.round(this,Ui.primary(this),10));
+Ui.paintSegmented(this,timeSeg,use24?0:1);
+}
+
+void tickClock(){
+if(clockView==null)return;
+Calendar now=Calendar.getInstance();
+clockView.setText(String.format(Locale.US,"%02d:%02d",now.get(Calendar.HOUR_OF_DAY),now.get(Calendar.MINUTE)));
 }
 
 void updateNextPrayer(){
