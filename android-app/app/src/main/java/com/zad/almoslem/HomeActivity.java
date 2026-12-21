@@ -98,7 +98,7 @@ Button retry=new Button(this);retry.setText("إعادة المحاولة");retry
 void build(){
 ScrollView scroll=new ScrollView(this);
 LinearLayout root=new LinearLayout(this);root.setOrientation(1);
-root.setPadding(Ui.dp(this,16),Ui.dp(this,14),Ui.dp(this,16),Ui.dp(26));
+root.setPadding(Ui.dp(this,16),Ui.dp(this,14),Ui.dp(this,16),Ui.dp(this,26));
 root.setBackgroundColor(Ui.bg(this));scroll.addView(root);
 
 LinearLayout hero=new LinearLayout(this);prayerHero=hero;
