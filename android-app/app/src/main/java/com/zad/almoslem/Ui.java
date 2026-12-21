@@ -129,12 +129,12 @@ public final class Ui {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(a, 12), dp(a, 12), dp(a, 12), dp(a, 12));
         card.setBackground(card(a));
-        card.setMinimumHeight(dp(a, 92));
-        card.addView(badge(a, icon, 24), new LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)));
+        card.setMinimumHeight(dp(a, 84));
+        card.addView(badge(a, icon, 22), new LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
         TextView name = text(a, title, 13.5f, ink(a), true);
         name.setMaxLines(2);
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
-        nameLp.topMargin = dp(a, 9);
+        nameLp.topMargin = dp(a, 8);
         card.addView(name, nameLp);
         card.setClickable(true);
         card.setFocusable(true);

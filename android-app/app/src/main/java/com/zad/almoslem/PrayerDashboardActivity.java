@@ -157,14 +157,14 @@ public class PrayerDashboardActivity extends Activity {
     private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout.LayoutParams full(){return new LinearLayout.LayoutParams(-1,-2);}
     private void build(){
-        ScrollView scroll=new ScrollView(this);LinearLayout root=col();root.setPadding(dp(14),dp(14),dp(14),dp(28));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);setContentView(AppTabs.wrap(this,scroll,"prayer"));
-        LinearLayout hero=col();prayerHero=hero;hero.setGravity(Gravity.CENTER);hero.setPadding(dp(16),dp(24),dp(16),dp(24));hero.setBackground(bg(green,18));
-        TextView title=label("مواقيت الصلاة",25,Color.WHITE,true);title.setGravity(Gravity.CENTER);
+        ScrollView scroll=new ScrollView(this);LinearLayout root=col();root.setPadding(Ui.dp(this,16),Ui.dp(this,14),Ui.dp(this,16),Ui.dp(this,26));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);setContentView(AppTabs.wrap(this,scroll,"prayer"));
+        LinearLayout hero=col();prayerHero=hero;hero.setGravity(Gravity.CENTER);hero.setPadding(Ui.dp(this,18),Ui.dp(this,22),Ui.dp(this,18),Ui.dp(this,22));hero.setBackground(bg(green,24));
+        TextView title=label("مواقيت الصلاة",21,Color.WHITE,true);title.setGravity(Gravity.CENTER);
         adhanNow=label("الصلاة نورٌ وطمأنينة",15,Color.WHITE,true);adhanNow.setGravity(Gravity.CENTER);
         nextCountdown=label("جارٍ حساب الصلاة القادمة...",14,Color.WHITE,false);nextCountdown.setGravity(Gravity.CENTER);
         hero.addView(title);hero.addView(adhanNow);hero.addView(nextCountdown);root.addView(hero,full());
 
-        TextView locationTitle=label("الدولة والمدينة",18,AppThemeColors.text(this),true);locationTitle.setPadding(0,dp(16),0,dp(6));root.addView(locationTitle);
+        root.addView(Ui.sectionTitle(this,"الدولة والمدينة"));
         countrySpinner=new Spinner(this);countrySpinner.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,COUNTRIES));
         String savedCountry=prefs.getString("native_country","Egypt");int countryIndex=Arrays.asList(COUNTRY_CODES).indexOf(savedCountry);if(countryIndex<0)countryIndex=0;countrySpinner.setSelection(countryIndex);selectedCountryCode=COUNTRY_CODES[countryIndex];root.addView(countrySpinner,full());
         egyptGovernorateSpinner=new Spinner(this);
@@ -189,7 +189,7 @@ public class PrayerDashboardActivity extends Activity {
         }});
         // Per-prayer adjustment: the mosque down the street may be a minute or two off, and
         // he should be able to match it without waiting for anyone.
-        TextView adjustTitle=label("تعديل دقائق كل صلاة",16,AppThemeColors.text(this),true);
+        TextView adjustTitle=Ui.text(this,"تعديل دقائق كل صلاة",15.5f,Ui.ink(this),true);
         adjustTitle.setPadding(0,dp(18),0,dp(4));root.addView(adjustTitle,full());
         TextView adjustHint=label("التعديل يُحفظ ويُطبَّق على الوقت المحسوب في الهاتف وعلى المنبه.",11,AppThemeColors.muted(this),false);
         root.addView(adjustHint,full());
@@ -203,10 +203,10 @@ public class PrayerDashboardActivity extends Activity {
             plus.setOnClickListener(v->{shiftOffset(prayer,1);value.setText(offsetText(prayer));computeLocally();refreshTracker();refreshCountdowns();});
             root.addView(row,full());
         }
-        updateButton=new Button(this);updateButton.setText("تحديث مواقيت الصلاة");root.addView(updateButton,full());
+        updateButton=new Button(this);updateButton.setText("تحديث مواقيت الصلاة");updateButton.setAllCaps(false);updateButton.setTextColor(Color.WHITE);updateButton.setTextSize(14);updateButton.setBackground(Ui.round(this,Ui.primary(this),14));root.addView(updateButton,new LinearLayout.LayoutParams(-1,Ui.dp(this,50)));
         result=label("اختر الدولة والمدينة ثم حدّث المواقيت.",12,AppThemeColors.muted(this),false);root.addView(result,full());updateButton.setOnClickListener(v->fetchTimes(updateButton));
 
-        TextView prayersTitle=label("الصلوات الخمس",19,AppThemeColors.text(this),true);prayersTitle.setPadding(0,dp(18),0,dp(8));root.addView(prayersTitle);
+        root.addView(Ui.sectionTitle(this,"الصلوات الخمس"));
 
         TextView clockTitle=label("تنسيق عرض الوقت",14,AppThemeColors.text(this),true);
         clockTitle.setPadding(0,dp(4),0,dp(4));root.addView(clockTitle,full());
@@ -234,7 +234,7 @@ public class PrayerDashboardActivity extends Activity {
             LinearLayout.LayoutParams cp=full();cp.bottomMargin=dp(9);root.addView(card,cp);
         }
         LinearLayout sunriseCard=col();sunriseCard.setPadding(dp(14),dp(10),dp(14),dp(10));sunriseCard.setBackground(bg(AppThemeColors.surface(this),15));TextView sunriseName=label("🌄  الشروق — دون أذان",18,green,true);sunriseName.setGravity(Gravity.CENTER);sunriseCard.addView(sunriseName,new LinearLayout.LayoutParams(-1,dp(42)));sunriseView=label(savedSunrise(),20,green,true);sunriseView.setGravity(Gravity.CENTER);sunriseCard.addView(sunriseView);LinearLayout.LayoutParams sunriseLp=full();sunriseLp.bottomMargin=dp(9);root.addView(sunriseCard,sunriseLp);
-        TextView trackerTitle=label("متتبع الصلوات اليومي",19,AppThemeColors.text(this),true);trackerTitle.setPadding(0,dp(16),0,dp(5));root.addView(trackerTitle);
+        root.addView(Ui.sectionTitle(this,"متتبع الصلوات اليومي"));
         TextView trackerHint=label("علّم الصلاة بعد أدائها، وسيُحفظ إنجازك لهذا اليوم على الهاتف.",12,AppThemeColors.muted(this),false);root.addView(trackerHint);
         trackerCount=label("",14,green,true);trackerCount.setPadding(0,dp(7),0,dp(7));root.addView(trackerCount);
         for(int i=0;i<PRAYERS.length;i++){
@@ -244,7 +244,7 @@ public class PrayerDashboardActivity extends Activity {
             root.addView(cb,full());
         }
         Button reset=new Button(this);reset.setText("إعادة تعيين متتبع اليوم");root.addView(reset,full());reset.setOnClickListener(v->{for(String p:PRAYERS)prefs.edit().remove(trackerKey(p)).apply();recreate();});
-        Button settings=new Button(this);settings.setText("إعدادات الأذان وأصوات المؤذنين");root.addView(settings,full());settings.setOnClickListener(v->finish());
+        Button settings=new Button(this);settings.setText("إعدادات الأذان وأصوات المؤذنين");settings.setAllCaps(false);settings.setTextColor(Ui.primary(this));settings.setTextSize(14);settings.setBackground(Ui.card(this));root.addView(settings,new LinearLayout.LayoutParams(-1,Ui.dp(this,50)));settings.setOnClickListener(v->finish());
         refreshTracker();refreshCountdowns();
     }
     private String trackerKey(String p){return "prayer_tracker_"+todayInCityZone()+"_"+p;}

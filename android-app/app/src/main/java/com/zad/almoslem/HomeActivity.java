@@ -108,7 +108,7 @@ hero.setBackground(Ui.round(this,Ui.primary(this),24));
 TextView brand=Ui.text(this,"نداء",21,Color.WHITE,true);brand.setGravity(Gravity.CENTER);hero.addView(brand);
 TextView tag=Ui.text(this,"صلاة وذكر وقرآن",11.5f,Color.rgb(224,212,176),false);tag.setGravity(Gravity.CENTER);
 LinearLayout.LayoutParams tagLp=new LinearLayout.LayoutParams(-2,-2);tagLp.topMargin=Ui.dp(this,4);hero.addView(tag,tagLp);
-TextClock clock=new TextClock(this);clock.setFormat12Hour("hh:mm a");clock.setFormat24Hour("HH:mm");
+TextClock clock=new TextClock(this);clock.setFormat12Hour("HH:mm");clock.setFormat24Hour("HH:mm");
 clock.setTextSize(40);clock.setTextColor(Color.WHITE);clock.setGravity(Gravity.CENTER);
 clock.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
 LinearLayout.LayoutParams clockLp=new LinearLayout.LayoutParams(-2,-2);clockLp.topMargin=Ui.dp(this,12);hero.addView(clock,clockLp);
@@ -121,17 +121,18 @@ LinearLayout.LayoutParams ayahLp=new LinearLayout.LayoutParams(-2,-2);ayahLp.top
 root.addView(hero,new LinearLayout.LayoutParams(-1,-2));
 
 LinearLayout stripHeader=new LinearLayout(this);stripHeader.setOrientation(0);stripHeader.setGravity(Gravity.CENTER_VERTICAL);
+stripHeader.setPadding(0,Ui.dp(this,18),0,Ui.dp(this,8));
 TextView stripTitle=Ui.text(this,"مواقيت اليوم",15.5f,Ui.ink(this),true);
-LinearLayout.LayoutParams stLp=new LinearLayout.LayoutParams(0,-2,1f);stLp.topMargin=Ui.dp(this,18);stripHeader.addView(stripTitle,stLp);
+stripHeader.addView(stripTitle,new LinearLayout.LayoutParams(0,-2,1f));
 TextView detail=Ui.text(this,"بالتفصيل ‹",12,Ui.primary(this),true);
-detail.setPadding(Ui.dp(this,8),Ui.dp(this,18),0,0);
+detail.setPadding(Ui.dp(this,8),0,0,0);
 detail.setOnClickListener(v->open(PrayerDashboardActivity.class));stripHeader.addView(detail);
 root.addView(stripHeader,new LinearLayout.LayoutParams(-1,-2));
 
 LinearLayout prayerCard=new LinearLayout(this);prayerCard.setOrientation(0);
 prayerCard.setPadding(Ui.dp(this,6),Ui.dp(this,12),Ui.dp(this,6),Ui.dp(this,12));
 prayerCard.setBackground(Ui.card(this));
-LinearLayout.LayoutParams cardLp=new LinearLayout.LayoutParams(-1,-2);cardLp.topMargin=Ui.dp(this,8);
+LinearLayout.LayoutParams cardLp=new LinearLayout.LayoutParams(-1,-2);
 String[] glyphs={"🌅","☀️","🌤️","🌇","🌙"};
 for(int i=0;i<prayers.length;i++){
 LinearLayout cell=new LinearLayout(this);cell.setOrientation(1);cell.setGravity(Gravity.CENTER);
@@ -180,8 +181,8 @@ tiles.add(Ui.tile(this,"mushaf","المصحف الشريف",()->open(MushafPageA
 tiles.add(Ui.tile(this,"listening","استماع القرآن",()->open(QuranListeningActivity.class)));
 tiles.add(Ui.tile(this,"radio","إذاعة القرآن",()->open(RadioActivity.class)));
 tiles.add(Ui.tile(this,"tasbeeh","السبحة",()->open(TasbeehActivity.class)));
-tiles.add(Ui.tile(this,"azkar","مكتبة الأذكار",()->open(AzkarActivity.class)));
-tiles.add(Ui.tile(this,"prayer","بوصلة القبلة",()->open(QiblaActivity.class)));
+tiles.add(Ui.tile(this,"book","مكتبة الأذكار",()->open(AzkarActivity.class)));
+tiles.add(Ui.tile(this,"compass","بوصلة القبلة",()->open(QiblaActivity.class)));
 Ui.grid(root,tiles,2,10);
 setContentView(AppTabs.wrap(this,scroll,"home"));
 refreshTimes();PrayerWidget.refreshAll(this);NextPrayerNotification.update(this);

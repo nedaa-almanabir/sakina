@@ -136,7 +136,7 @@ public class AzkarActivity extends Activity {
     }
     private void build(){
         ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(1);
-        root.setPadding(dp(16),dp(16),dp(16),dp(28));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);
+        root.setPadding(Ui.dp(this,16),Ui.dp(this,16),Ui.dp(this,16),Ui.dp(this,26));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);
         TextView title=label("مكتبة الأذكار",24,AppThemeColors.text(this),true);root.addView(title);
         TextView intro=label("أذكار مأثورة مرتبة حسب الوقت والحال، مع المصدر والعدد الوارد.",13,AppThemeColors.muted(this),false);
         intro.setPadding(0,dp(8),0,dp(12));root.addView(intro);
@@ -144,15 +144,23 @@ public class AzkarActivity extends Activity {
         String[] categories={"أذكار الصباح","أذكار المساء","أذكار الاستيقاظ","أذكار النوم","أذكار بعد الصلاة","أذكار الهم والحزن","دعاء السفر","دعاء الاستخارة"};
         categorySpinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,categories));root.addView(categorySpinner);
         LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setGravity(Gravity.CENTER);
-        card.setPadding(dp(18),dp(24),dp(18),dp(20));card.setBackground(bg(AppThemeColors.surface(this),18));
+        card.setPadding(Ui.dp(this,18),Ui.dp(this,24),Ui.dp(this,18),Ui.dp(this,20));card.setBackground(Ui.card(this));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(14);root.addView(card,cp);
         zikrText=label("",20,AppThemeColors.text(this),true);zikrText.setPadding(0,dp(8),0,dp(18));card.addView(zikrText);
         sourceText=label("",12,AppThemeColors.muted(this),false);card.addView(sourceText);
         countText=label("",16,AppThemeColors.primary(this),true);countText.setPadding(0,dp(18),0,dp(8));card.addView(countText);
-        Button count=new Button(this);count.setText("تسبيح / تم");card.addView(count);
-        Button reset=new Button(this);reset.setText("إعادة الذكر");card.addView(reset);
-        LinearLayout nav=new LinearLayout(this);Button prev=new Button(this),next=new Button(this);
-        prev.setText("السابق");next.setText("التالي");nav.addView(prev,new LinearLayout.LayoutParams(0,dp(48),1));nav.addView(next,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(nav);
+        Button count=new Button(this);count.setText("تسبيح / تم");count.setAllCaps(false);count.setTextColor(Color.WHITE);count.setTextSize(15);
+        count.setBackground(Ui.round(this,Ui.primary(this),14));card.addView(count,new LinearLayout.LayoutParams(-1,Ui.dp(this,50)));
+        Button reset=new Button(this);reset.setText("إعادة الذكر");reset.setAllCaps(false);reset.setTextColor(Ui.primary(this));reset.setTextSize(14);
+        reset.setBackground(Ui.card(this));LinearLayout.LayoutParams resetLp=new LinearLayout.LayoutParams(-1,Ui.dp(this,46));resetLp.topMargin=Ui.dp(this,8);card.addView(reset,resetLp);
+        LinearLayout nav=new LinearLayout(this);nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Button prev=new Button(this),next=new Button(this);
+        prev.setText("السابق");next.setText("التالي");
+        prev.setAllCaps(false);next.setAllCaps(false);prev.setTextColor(Ui.primary(this));next.setTextColor(Ui.primary(this));
+        prev.setTextSize(14);next.setTextSize(14);prev.setBackground(Ui.card(this));next.setBackground(Ui.card(this));
+        LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(0,Ui.dp(this,46),1);navLp.setMarginEnd(Ui.dp(this,8));
+        nav.addView(prev,navLp);nav.addView(next,new LinearLayout.LayoutParams(0,Ui.dp(this,46),1));
+        LinearLayout.LayoutParams navWrap=new LinearLayout.LayoutParams(-1,-2);navWrap.topMargin=Ui.dp(this,10);root.addView(nav,navWrap);
         positionText=label("",12,AppThemeColors.muted(this),false);root.addView(positionText);
         TextView note=label("تنبيه: تختلف أعداد بعض الأذكار باختلاف الروايات؛ التزمنا بالعدد المشهور في المصدر المذكور، وما لم يثبت له عدد محدد نُبّه عليه.",11,AppThemeColors.muted(this),false);note.setPadding(0,dp(14),0,0);root.addView(note);
         categorySpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onNothingSelected(AdapterView<?> p){} public void onItemSelected(AdapterView<?> p,View v,int pos,long id){Object selected=p.getItemAtPosition(pos);if(selected!=null){currentCategory=selected.toString();filter();}}});

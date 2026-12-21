@@ -288,10 +288,19 @@ public final class AppTabs {
             super.onDraw(canvas);
             float cx=getWidth()/2f, cy=getHeight()/2f;
             canvas.save();
-            canvas.translate(cx,cy);
-            canvas.scale(1.18f,1.18f);
+            float fit = Math.min(getWidth(), getHeight()) / 30f;
+            canvas.translate(cx, cy);
+            canvas.scale(fit, fit);
             switch (kind) {
                 case "prayer": drawMosque3D(canvas); break;
+                case "bell": drawBell3D(canvas); break;
+                case "gear": drawGear3D(canvas); break;
+                case "compass": drawCompass3D(canvas); break;
+                case "book": drawBook3D(canvas); break;
+                case "moon": drawMoon3D(canvas); break;
+                case "shield": drawShield3D(canvas); break;
+                case "image": drawImage3D(canvas); break;
+                case "palette": drawPalette3D(canvas); break;
                 case "azkar": drawTasbeeh3D(canvas); break;
                 case "mushaf": drawMushaf3D(canvas); break;
                 case "radio": drawMicrophone3D(canvas); break;
@@ -425,6 +434,134 @@ public final class AppTabs {
             c.drawCircle(0, -12.5f, 1.2f, paint);
             line(gold, .9f);
             c.drawLine(-10, 11, 10, 11, paint);
+        }
+
+        private void drawBell3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            fill(c, 0xFF0C5A45);
+            Path bell = new Path();
+            bell.moveTo(-7, 6);
+            bell.lineTo(-7, -1);
+            bell.quadTo(-7, -8, 0, -8);
+            bell.quadTo(7, -8, 7, -1);
+            bell.lineTo(7, 6);
+            bell.close();
+            c.drawPath(bell, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFF13A66A);
+            c.drawRoundRect(new RectF(-5.2f, -5.6f, 5.2f, 5.2f), 5, 5, paint);
+            fill(c, gold);
+            c.drawCircle(0, -9.4f, 1.3f, paint);
+            c.drawRoundRect(new RectF(-3, 6.4f, 3, 8.6f), 1.4f, 1.4f, paint);
+            line(gold, .9f);
+            c.drawLine(-8.4f, 6, 8.4f, 6, paint);
+        }
+
+        private void drawGear3D(Canvas c) {
+            fill(c, 0xFF0C5A45);
+            for (int i = 0; i < 8; i++) {
+                c.save();
+                c.rotate(i * 45);
+                c.drawRoundRect(new RectF(-1.7f, -11.4f, 1.7f, -6.6f), 1.2f, 1.2f, paint);
+                c.restore();
+            }
+            c.drawCircle(0, 0, 8, paint);
+            fill(c, 0xFF13A66A);
+            c.drawCircle(0, 0, 5.6f, paint);
+            fill(c, gold);
+            c.drawCircle(0, 0, 2.2f, paint);
+        }
+
+        private void drawCompass3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            fill(c, 0xFF0C5A45);
+            c.drawCircle(0, 0, 11, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFFF2E7CE);
+            c.drawCircle(0, 0, 8.6f, paint);
+            fill(c, gold);
+            Path north = new Path();
+            north.moveTo(0, -7); north.lineTo(3.2f, 0); north.lineTo(-3.2f, 0); north.close();
+            c.drawPath(north, paint);
+            fill(c, 0xFF7C8C84);
+            Path south = new Path();
+            south.moveTo(0, 7); south.lineTo(3.2f, 0); south.lineTo(-3.2f, 0); south.close();
+            c.drawPath(south, paint);
+            fill(c, 0xFF0C5A45);
+            c.drawCircle(0, 0, 1.2f, paint);
+        }
+
+        private void drawBook3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            fill(c, 0xFF0C5A45);
+            c.drawRoundRect(new RectF(-9, -10, 9, 10), 2, 2, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFFF2E7CE);
+            c.drawRoundRect(new RectF(-6.4f, -10, 9, 10), 1.6f, 1.6f, paint);
+            fill(c, gold);
+            c.drawRoundRect(new RectF(-9, -10, -6.4f, 10), 1.6f, 1.6f, paint);
+            line(c == null ? gold : 0xFFB9C7BE, .9f);
+            c.drawLine(-3.6f, -5, 6, -5, paint);
+            c.drawLine(-3.6f, -1.5f, 6, -1.5f, paint);
+            c.drawLine(-3.6f, 2, 2.5f, 2, paint);
+        }
+
+        private void drawMoon3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            fill(c, gold);
+            c.drawCircle(0, 0, 10, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFFF6F1E4);
+            c.drawCircle(-3.4f, -2.2f, 9, paint);
+            fill(c, gold);
+            c.drawCircle(7.6f, -7.4f, 1.5f, paint);
+            c.drawCircle(10.2f, 1.6f, 1.1f, paint);
+        }
+
+        private void drawShield3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            Path shield = new Path();
+            shield.moveTo(0, -11);
+            shield.lineTo(9, -7);
+            shield.lineTo(9, 1);
+            shield.quadTo(9, 8, 0, 11);
+            shield.quadTo(-9, 8, -9, 1);
+            shield.lineTo(-9, -7);
+            shield.close();
+            fill(c, 0xFF0C5A45);
+            c.drawPath(shield, paint);
+            paint.clearShadowLayer();
+            line(gold, 1.1f);
+            c.drawPath(shield, paint);
+            fill(c, gold);
+            c.drawCircle(0, 0, 2.6f, paint);
+        }
+
+        private void drawImage3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            fill(c, 0xFF0C5A45);
+            c.drawRoundRect(new RectF(-11, -8, 11, 8), 2.4f, 2.4f, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFF13A66A);
+            c.drawRoundRect(new RectF(-9, -6, 9, 6), 1.8f, 1.8f, paint);
+            fill(c, 0xFFF2E7CE);
+            Path hill = new Path();
+            hill.moveTo(-9, 6); hill.lineTo(-2, -1); hill.lineTo(3, 4); hill.lineTo(6, 1); hill.lineTo(9, 6); hill.close();
+            c.drawPath(hill, paint);
+            fill(c, gold);
+            c.drawCircle(5, -3.4f, 1.8f, paint);
+        }
+
+        private void drawPalette3D(Canvas c) {
+            canvasShadow(c, 0xAA000000, 1.8f, .8f, 1.4f);
+            fill(c, 0xFF0C5A45);
+            c.drawCircle(0, 0, 10.5f, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFFF2E7CE);
+            c.drawCircle(0, 0, 8.4f, paint);
+            fill(c, gold); c.drawCircle(-3.4f, -3.4f, 2, paint);
+            fill(c, 0xFF13A66A); c.drawCircle(3.4f, -3.4f, 2, paint);
+            fill(c, 0xFFB0553F); c.drawCircle(0, 3.4f, 2, paint);
         }
 
         private void drawDefault3D(Canvas c) { drawMusicNote3D(c); }

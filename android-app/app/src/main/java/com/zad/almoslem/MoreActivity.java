@@ -50,9 +50,9 @@ public class MoreActivity extends Activity {
         root.addView(Ui.sectionTitle(this, "الصلاة والأذان"));
         List<View> prayer = new ArrayList<>();
         prayer.add(Ui.tile(this, "prayer", "مواقيت الصلاة", () -> open(PrayerDashboardActivity.class)));
-        prayer.add(Ui.tile(this, "azkar", "الأذان والتنبيهات", () -> open(AdhanSettingsActivity.class)));
-        prayer.add(Ui.tile(this, "calendar", "خلفيات شاشة الأذان", () -> open(AdhanWallpaperSettingsActivity.class)));
-        prayer.add(Ui.tile(this, "more", "التنبيهات اليومية", () -> open(DailyReminderSettingsActivity.class)));
+        prayer.add(Ui.tile(this, "bell", "الأذان والتنبيهات", () -> open(AdhanSettingsActivity.class)));
+        prayer.add(Ui.tile(this, "image", "خلفيات شاشة الأذان", () -> open(AdhanWallpaperSettingsActivity.class)));
+        prayer.add(Ui.tile(this, "moon", "التنبيهات اليومية", () -> open(DailyReminderSettingsActivity.class)));
         Ui.grid(root, prayer, 2, 10);
         addPowerSaver(root);
 
@@ -60,24 +60,24 @@ public class MoreActivity extends Activity {
         List<View> quran = new ArrayList<>();
         quran.add(Ui.tile(this, "mushaf", "المصحف الشريف", () -> open(MushafPageActivity.class)));
         quran.add(Ui.tile(this, "listening", "استماع القرآن", () -> open(QuranListeningActivity.class)));
-        quran.add(Ui.tile(this, "azkar", "مكتبة الأذكار", () -> open(AzkarActivity.class)));
-        quran.add(Ui.tile(this, "azkar", "وردي اليومي", () -> open(DailyWirdActivity.class)));
+        quran.add(Ui.tile(this, "book", "مكتبة الأذكار", () -> open(AzkarActivity.class)));
+        quran.add(Ui.tile(this, "moon", "وردي اليومي", () -> open(DailyWirdActivity.class)));
         quran.add(Ui.tile(this, "calendar", "ورد يوم الجمعة", () -> open(FridayWirdActivity.class)));
-        quran.add(Ui.tile(this, "mushaf", "ختمة القرآن", () -> open(KhatmaActivity.class)));
+        quran.add(Ui.tile(this, "book", "ختمة القرآن", () -> open(KhatmaActivity.class)));
         quran.add(Ui.tile(this, "more", "حلقة الذكر", () -> open(CircleActivity.class)));
         Ui.grid(root, quran, 2, 10);
 
         root.addView(Ui.sectionTitle(this, "الصوتيات"));
         List<View> audio = new ArrayList<>();
         audio.add(Ui.tile(this, "radio", "إذاعة القرآن", () -> open(RadioActivity.class)));
-        audio.add(Ui.tile(this, "listening", "الرقية الشرعية", () -> open(RuqyahActivity.class)));
+        audio.add(Ui.tile(this, "shield", "الرقية الشرعية", () -> open(RuqyahActivity.class)));
         audio.add(Ui.tile(this, "listening", "الابتهالات والإنشاد", () -> open(AudioLibraryActivity.class)));
         Ui.grid(root, audio, 2, 10);
 
         root.addView(Ui.sectionTitle(this, "خدمات إسلامية"));
         List<View> services = new ArrayList<>();
-        services.add(Ui.tile(this, "prayer", "بوصلة القبلة", () -> open(QiblaActivity.class)));
-        services.add(Ui.tile(this, "mushaf", "المكتبة الإسلامية", () -> open(FaithLibraryActivity.class)));
+        services.add(Ui.tile(this, "compass", "بوصلة القبلة", () -> open(QiblaActivity.class)));
+        services.add(Ui.tile(this, "book", "المكتبة الإسلامية", () -> open(FaithLibraryActivity.class)));
         services.add(Ui.tile(this, "calendar", "التقويم الهجري", () -> open(CalendarActivity.class)));
         services.add(Ui.tile(this, "ramadan", "رمضان", () -> open(RamadanActivity.class)));
         services.add(Ui.tile(this, "tasbeeh", "السبحة الإلكترونية", () -> open(TasbeehActivity.class)));
@@ -105,8 +105,8 @@ public class MoreActivity extends Activity {
 
         root.addView(Ui.sectionTitle(this, "الإعدادات"));
         List<View> settings = new ArrayList<>();
-        settings.add(Ui.tile(this, "more", "حالة التنبيهات", () -> open(AlarmHealthActivity.class)));
-        settings.add(Ui.tile(this, "home", "اللغة والثيم", () -> open(LanguageSettingsActivity.class)));
+        settings.add(Ui.tile(this, "gear", "حالة التنبيهات", () -> open(AlarmHealthActivity.class)));
+        settings.add(Ui.tile(this, "palette", "اللغة والثيم", () -> open(LanguageSettingsActivity.class)));
         Ui.grid(root, settings, 2, 10);
 
         setContentView(AppTabs.wrap(this, scroll, "more"));
