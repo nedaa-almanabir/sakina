@@ -60,7 +60,6 @@ public final class AppTabs {
             if(p.height!=h){p.height=h;bar.setLayoutParams(p);}return insets;
         });
         shell.setFitsSystemWindows(false);shell.requestApplyInsets();
-        syncNavigation(a,active,bar);
         return shell;
     }
 
@@ -153,171 +152,121 @@ public final class AppTabs {
         return bar;
     }
 
-    private static LinearLayout createBar(Activity a,String active) {
-        LinearLayout outer=new LinearLayout(a);
-        outer.setOrientation(LinearLayout.HORIZONTAL);
-        outer.setGravity(Gravity.CENTER_VERTICAL);
-        outer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        GradientDrawable barBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.rgb(239,245,237),Color.rgb(225,236,225)});
-        barBg.setCornerRadii(new float[]{dp(a,18),dp(a,18),dp(a,18),dp(a,18),0,0,0,0});
-        outer.setBackground(barBg);
-        outer.setElevation(dp(a,8));
-        outer.setPadding(dp(a,6),dp(a,5),dp(a,6),0);
-        LinearLayout homeSlot=new LinearLayout(a);
-        homeSlot.setGravity(Gravity.CENTER);
-
-        HorizontalScrollView dockScroll=new HorizontalScrollView(a);
-        dockScroll.setHorizontalScrollBarEnabled(false);
-        dockScroll.setHorizontalFadingEdgeEnabled(true);
-        dockScroll.setFadingEdgeLength(dp(a,18));
-        dockScroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        if(Build.VERSION.SDK_INT>=21)dockScroll.setEdgeEffectColor(Color.rgb(207,174,112));
-        dockScroll.setFillViewport(false);
-        dockScroll.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        LinearLayout dock=new LinearLayout(a);
-        dock.setOrientation(LinearLayout.HORIZONTAL);
-        dock.setGravity(Gravity.CENTER);
-        dock.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        GradientDrawable bg=new GradientDrawable();bg.setColor(Color.rgb(247,249,244));bg.setCornerRadius(dp(a,16));bg.setStroke(dp(a,1),Color.rgb(211,224,210));dock.setBackground(bg);
-        dock.setPadding(dp(a,1),dp(a,1),dp(a,1),dp(a,1));
-        dockScroll.addView(dock,new HorizontalScrollView.LayoutParams(-2,-1));
-        LinearLayout moreSlot=new LinearLayout(a);
-        moreSlot.setGravity(Gravity.CENTER);
-        // LTR order: More on the left, scrollable tabs in the middle, Home on the right.
-        outer.addView(moreSlot,new LinearLayout.LayoutParams(dp(a,58),dp(a,50)));
-        outer.addView(dockScroll,new LinearLayout.LayoutParams(0,dp(a,50),1f));
-        outer.addView(homeSlot,new LinearLayout.LayoutParams(dp(a,50),dp(a,50)));
-        render(a,active,outer,readCached(a));
-        return outer;
-    }
-
     private static JSONArray readCached(Activity a) {
-        try { return new JSONArray(a.getSharedPreferences(PREFS,Activity.MODE_PRIVATE).getString("tabs","[]")); }
-        catch(Exception ignored){ return new JSONArray(); }
+        try { return new JSONArray(a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).getString("tabs", "[]")); }
+        catch (Exception ignored) { return new JSONArray(); }
     }
 
-    private static void syncNavigation(final Activity a,final String active,final LinearLayout bar) {
-        // Firebase's first touch of the process creates its client on the calling thread.
-        // That used to happen while the home screen was being built; keep it off the main
-        // thread and let the cached tabs stand until the answer arrives.
-        try {
-            new Thread(() -> {
-                try {
-                    FirebaseFirestore.getInstance().collection("waqafat").document("app_navigation_config").get()
-                        .addOnSuccessListener(snapshot->{
-                            if(!snapshot.exists()||!snapshot.contains("tabs"))return;
-                            Object value=snapshot.get("tabs");if(!(value instanceof java.util.List))return;
-                            JSONArray tabs=new JSONArray();
-                            for(Object item:(java.util.List<?>)value){
-                                if(item instanceof java.util.Map){
-                                    JSONObject row=new JSONObject((java.util.Map<?,?>)item);
-                                    tabs.put(row);
-                                }
-                            }
-                            if(tabs.length()==0)return;
-                            a.getSharedPreferences(PREFS,Activity.MODE_PRIVATE).edit().putString("tabs",tabs.toString()).apply();
-                            render(a,active,bar,tabs);
-                        });
-                } catch (Throwable error) {
-                    android.util.Log.w("ZadNavigation","Cloud navigation sync unavailable; using local tabs",error);
-                }
-            },"zad-nav-sync").start();
-        } catch (Throwable error) {
-            android.util.Log.w("ZadNavigation","Cloud navigation sync unavailable; using local tabs",error);
+    /** The five fixed destinations. Everything else stays reachable inside «المزيد». */
+    static final String[][] TABS = {
+        {"home", "\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629"},
+        {"prayer", "\u0627\u0644\u0635\u0644\u0627\u0629"},
+        {"quran", "\u0627\u0644\u0642\u0631\u0622\u0646"},
+        {"azkar", "\u0627\u0644\u0623\u0630\u0643\u0627\u0631"},
+        {"more", "\u0627\u0644\u0645\u0632\u064a\u062f"}
+    };
+
+    /** Maps every screen's own key onto the tab that owns it, so the bar always shows where you are. */
+    public static String tabFor(String active) {
+        if (active == null) return "home";
+        switch (active) {
+            case "home": return "home";
+            case "prayer": case "prayerDashboard": return "prayer";
+            case "mushaf": case "quran": case "listening": case "listen": case "recordings": return "quran";
+            case "azkar": case "wird": case "friday": return "azkar";
+            default: return "more";
         }
     }
 
-    private static void render(Activity a,String active,LinearLayout outer,JSONArray config) {
-        if(outer==null||outer.getChildCount()<3)return;
-        LinearLayout moreSlot=(LinearLayout)outer.getChildAt(0);
-        HorizontalScrollView dockScroll=(HorizontalScrollView)outer.getChildAt(1);
-        LinearLayout homeSlot=(LinearLayout)outer.getChildAt(2);
-        if(dockScroll.getChildCount()==0||!(dockScroll.getChildAt(0) instanceof LinearLayout))return;
-        LinearLayout dock=(LinearLayout)dockScroll.getChildAt(0);
-        homeSlot.removeAllViews();dock.removeAllViews();moreSlot.removeAllViews();
-        String lang=a.getSharedPreferences("zad_settings",Activity.MODE_PRIVATE).getString("app_language","ar");
-        int li="en".equals(lang)?1:"fr".equals(lang)?2:"ur".equals(lang)?3:"tr".equals(lang)?4:0;
-        if("prayer".equals(active)||"library".equals(active)||"settings".equals(active))active="more";
-        java.util.ArrayList<JSONObject> rows=new java.util.ArrayList<>();
-        if(config!=null&&config.length()>0){
-            for(int i=0;i<config.length();i++){
-                JSONObject row=config.optJSONObject(i);
-                if(row==null||!row.optBoolean("visible",true))continue;
-                String key=row.optString("key","");
-                String label=row.optString("label","").trim().replace("ـ","");
-                String keyLower=key.toLowerCase(java.util.Locale.ROOT);
-                String labelLower=label.toLowerCase(java.util.Locale.ROOT);
-                if("reels".equals(keyLower)||"islamic-reels".equals(keyLower)||labelLower.contains("ريلز")||labelLower.contains("reels"))continue;
-                String normalizedKey=key.toLowerCase(java.util.Locale.ROOT);
-                String normalizedLabel=label.replaceAll("\\s+","");
-                boolean companionStory=normalizedKey.matches(".*(sahab|sahabi|sahaba|companion).*")
-                    || normalizedLabel.contains("صحاب") || normalizedLabel.contains("الصحابه")
-                    || normalizedLabel.contains("قصصصح") || normalizedLabel.contains("قصهصح");
-                boolean contentSection="hadith".equals(normalizedKey)||"hadiths".equals(normalizedKey)||"khutbah".equals(normalizedKey)||"khutbas".equals(normalizedKey)||"sermons".equals(normalizedKey)||"sahaba".equals(normalizedKey)||"companions".equals(normalizedKey)||"stories_sahaba".equals(normalizedKey)||"home".equals(normalizedKey)||"more".equals(normalizedKey)||normalizedLabel.contains("حديث")||normalizedLabel.contains("خطب")||companionStory;
-                if("qalbi-itmaann".equals(key)||"dua".equals(key)||"khutbah".equals(key)||"khutbahs".equals(key))continue;
-                if(!contentSection&&key.matches("[A-Za-z][A-Za-z0-9_-]{0,59}"))rows.add(row);
-            }
+    private static Class<?> targetFor(String key) {
+        switch (key) {
+            case "home": return HomeActivity.class;
+            case "prayer": return PrayerDashboardActivity.class;
+            case "quran": return MushafPageActivity.class;
+            case "azkar": return AzkarActivity.class;
+            default: return MoreActivity.class;
         }
-        JSONObject home=new JSONObject();
-        try{home.put("key","home");home.put("label","الرئيسية");home.put("icon","⌂");home.put("visible",true);}catch(Exception ignored){}
-        homeSlot.addView(makeTabItem(a,home,active,li),new LinearLayout.LayoutParams(-1,-1));
-        JSONObject more=new JSONObject();
-        try{more.put("key","more");more.put("label","المزيد");more.put("icon","⋯");more.put("visible",true);}catch(Exception ignored){}
-        moreSlot.addView(makeTabItem(a,more,active,li),new LinearLayout.LayoutParams(-1,-1));
-        for(JSONObject row:rows){
-            dock.addView(makeTabItem(a,row,active,li),new LinearLayout.LayoutParams(dp(a,62),-1));
-        }
-        final String activeKey=active;
-        dockScroll.post(()->{
-            for(int i=0;i<rows.size();i++){
-                if(activeKey.equals(rows.get(i).optString("key",""))){
-                    View selected=dock.getChildAt(i);
-                    if(selected!=null)dockScroll.smoothScrollTo(Math.max(0,selected.getLeft()-dp(a,70)),0);
-                    break;
-                }
-            }
-        });
     }
 
-    private static View makeTabItem(Activity a,JSONObject row,String active,int li) {
-        String key=row.optString("key","");
-        int index=indexOf(key);
-        final Class<?> target=index>=0?SCREENS[index]:CustomTabActivity.class;
-        boolean selected=key.equals(active);
-        String labelText=row.optString("label",index>=0?LABELS[index]:"قسم جديد");
-        String iconText=row.optString("icon",index>=0?ICONS[index]:"✨");
-        if(li>0&&index>=0&&LABELS[index].equals(labelText))labelText=localizedLabel(index,li,labelText);
-        final String clickLabel=labelText,clickIcon=iconText;
-        LinearLayout item=new LinearLayout(a);item.setOrientation(1);item.setGravity(Gravity.CENTER);
-        item.setClickable(!selected || "ramadan".equals(key));item.setFocusable(!selected || "ramadan".equals(key));
-        item.setPadding(dp(a,2),dp(a,1),dp(a,2),dp(a,1));
-        if(selected){GradientDrawable selectedBg=new GradientDrawable();selectedBg.setColor(Color.rgb(218,235,218));selectedBg.setCornerRadius(dp(a,12));selectedBg.setStroke(dp(a,1),Color.rgb(177,199,165));item.setBackground(selectedBg);item.setElevation(dp(a,2));}
-        else {GradientDrawable idleBg=new GradientDrawable();idleBg.setColor(Color.TRANSPARENT);idleBg.setCornerRadius(dp(a,12));item.setBackground(idleBg);}
-        TextView emoji = new TextView(a);
-        emoji.setText(emojiForTab(key, iconText));
-        emoji.setTextSize(25);
-        emoji.setGravity(Gravity.CENTER);
-        emoji.setIncludeFontPadding(false);
-        item.addView(emoji, new LinearLayout.LayoutParams(-1, dp(a,38)));
-        TextView label=new TextView(a);label.setText(labelText);label.setTextSize(9);label.setSingleLine(true);label.setGravity(Gravity.CENTER);
-        label.setTextColor(selected?Color.rgb(28,83,59):Color.rgb(91,111,96));label.setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
-        item.addView(label,new LinearLayout.LayoutParams(-1,dp(a,15)));
-        item.setOnClickListener(v->{
-            if("website".equals(key)){
-                try{
-                    Intent browser=new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://nedaa-almanabir.github.io/sakina/"));
-                    a.startActivity(browser);
-                }catch(Exception e){
-                    android.widget.Toast.makeText(a,"تعذر فتح الموقع في المتصفح",android.widget.Toast.LENGTH_SHORT).show();
-                }
-                return;
-            }
-            Intent in=new Intent(a,target);
-            if(index<0){in.putExtra("tab_id",key);in.putExtra("tab_title",clickLabel);in.putExtra("tab_icon",clickIcon);}
-            in.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);a.startActivity(in);
+    /** Consistent line icon for cards and headers, drawn by the same renderer as the bar. */
+    public static View icon(Activity a, String kind) {
+        return new IllustratedTabIcon(a, kind == null ? "more" : kind, true);
+    }
+
+    private static LinearLayout createBar(Activity a, String active) {
+        String current = tabFor(active);
+        LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(AppThemeColors.surface(a));
+        bg.setCornerRadii(new float[]{dp(a, 22), dp(a, 22), dp(a, 22), dp(a, 22), 0, 0, 0, 0});
+        bar.setBackground(bg);
+        bar.setElevation(dp(a, 10));
+        bar.setPadding(dp(a, 6), dp(a, 4), dp(a, 6), dp(a, 4));
+        for (String[] tab : TABS) {
+            bar.addView(makeTabItem(a, tab[0], tab[1], tab[0].equals(current)),
+                new LinearLayout.LayoutParams(0, -1, 1f));
+        }
+        return bar;
+    }
+
+    private static View makeTabItem(Activity a, final String key, String labelText, boolean selected) {
+        LinearLayout item = new LinearLayout(a);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(a, 3), dp(a, 5), dp(a, 3), dp(a, 5));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(a, 16));
+        shape.setColor(selected ? Ui.soft(a) : Color.TRANSPARENT);
+        item.setBackground(shape);
+        item.addView(new IllustratedTabIcon(a, key, selected), new LinearLayout.LayoutParams(dp(a, 25), dp(a, 25)));
+        TextView label = new TextView(a);
+        label.setText(labelText);
+        label.setTextSize(10.5f);
+        label.setSingleLine(true);
+        label.setGravity(Gravity.CENTER);
+        label.setIncludeFontPadding(false);
+        label.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
+        label.setTextColor(selected ? AppThemeColors.primary(a) : AppThemeColors.muted(a));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(a, 3);
+        item.addView(label, lp);
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setOnClickListener(v -> {
+            Intent in = new Intent(a, targetFor(key));
+            in.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            a.startActivity(in);
         });
         return item;
+    }
+
+    /** The extra sections the cloud config publishes, shown inside «المزيد» so none is lost. */
+    public static java.util.List<String[]> contentTabs(Activity a) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        JSONArray config = readCached(a);
+        if (config == null) return out;
+        for (int i = 0; i < config.length(); i++) {
+            JSONObject row = config.optJSONObject(i);
+            if (row == null || !row.optBoolean("visible", true)) continue;
+            String key = row.optString("key", "");
+            String label = row.optString("label", "").trim().replace("\u0640", "");
+            if (key.isEmpty() || label.isEmpty()) continue;
+            String lowerKey = key.toLowerCase(java.util.Locale.ROOT);
+            String flat = label.replaceAll("\\s+", "");
+            if ("reels".equals(lowerKey) || "islamic-reels".equals(lowerKey) || flat.contains("\u0631\u064a\u0644\u0632")) continue;
+            if ("qalbi-itmaann".equals(key) || "dua".equals(key) || "khutbah".equals(key) || "khutbahs".equals(key)) continue;
+            boolean content = "hadith".equals(lowerKey) || "hadiths".equals(lowerKey) || "khutbah".equals(lowerKey)
+                || "sermons".equals(lowerKey) || "sahaba".equals(lowerKey) || "companions".equals(lowerKey)
+                || "stories_sahaba".equals(lowerKey) || "home".equals(lowerKey) || "more".equals(lowerKey)
+                || flat.contains("\u062d\u062f\u064a\u062b") || flat.contains("\u062e\u0637\u0628") || flat.contains("\u0635\u062d\u0627\u0628");
+            if (content) continue;
+            if (!key.matches("[A-Za-z][A-Za-z0-9_-]{0,59}")) continue;
+            out.add(new String[]{key, label, row.optString("icon", "")});
+        }
+        return out;
     }
 
     private static final class IllustratedTabIcon extends View {
@@ -342,6 +291,8 @@ public final class AppTabs {
             canvas.translate(cx,cy);
             canvas.scale(1.18f,1.18f);
             switch (kind) {
+                case "prayer": drawMosque3D(canvas); break;
+                case "azkar": drawTasbeeh3D(canvas); break;
                 case "mushaf": drawMushaf3D(canvas); break;
                 case "radio": drawMicrophone3D(canvas); break;
                 case "quran": case "listening": case "listen": drawMusicNote3D(canvas); break;
@@ -448,6 +399,34 @@ public final class AppTabs {
                 fill(c,0xFFFFE4A5);c.drawCircle(x-.7f,-.8f,.9f,paint);
             }
         }
+        private void drawMosque3D(Canvas c) {
+            // Dome, two minarets and an arched door, in the same green and gold as the rest of the bar.
+            canvasShadow(c, 0xAA000000, 2f, 1f, 1.6f);
+            fill(c, 0xFF0C5A45);
+            c.drawRect(new RectF(-10, -1, 10, 11), paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFF13A66A);
+            c.drawRect(new RectF(-8, 1, 8, 11), paint);
+            canvasShadow(c, 0x88000000, 1.6f, .8f, 1f);
+            fill(c, 0xFFC9A15B);
+            c.drawArc(new RectF(-7, -10, 7, 4), 180, 180, true, paint);
+            paint.clearShadowLayer();
+            fill(c, 0xFFE8C98C);
+            c.drawArc(new RectF(-5.4f, -8.6f, 2f, 2f), 180, 180, true, paint);
+            fill(c, 0xFF0C5A45);
+            c.drawRect(new RectF(-12, -6, -9, 11), paint);
+            c.drawRect(new RectF(9, -6, 12, 11), paint);
+            fill(c, 0xFFE8C98C);
+            c.drawCircle(-10.5f, -7, 1.6f, paint);
+            c.drawCircle(10.5f, -7, 1.6f, paint);
+            fill(c, 0xFFF2E7CE);
+            c.drawArc(new RectF(-3.4f, 3, 3.4f, 10), 180, 180, true, paint);
+            fill(c, gold);
+            c.drawCircle(0, -12.5f, 1.2f, paint);
+            line(gold, .9f);
+            c.drawLine(-10, 11, 10, 11, paint);
+        }
+
         private void drawDefault3D(Canvas c) { drawMusicNote3D(c); }
         private void canvasShadow(Canvas c,int color,float radius,float dx,float dy) { paint.setShadowLayer(d(radius),d(dx),d(dy),color); }
         private void drawRamadan(Canvas c) {

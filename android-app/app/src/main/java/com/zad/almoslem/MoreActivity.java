@@ -1,54 +1,147 @@
 package com.zad.almoslem;
-import android.app.Activity;import android.content.Intent;import android.graphics.Color;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.os.Bundle;import android.view.Gravity;import android.widget.*;
-public class MoreActivity extends Activity{
-private int dp(float n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
-private void open(Class<?> c){startActivity(new Intent(this,c));}
-private TextView label(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(Gravity.RIGHT);if(b)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
-private void section(LinearLayout root,String title){TextView h=label(title,18,AppThemeColors.primary(this),true);h.setPadding(dp(3),dp(18),dp(3),dp(9));root.addView(h);}
-private void add(LinearLayout root,String title,String desc,Class<?> target){LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(15),dp(12),dp(15),dp(12));GradientDrawable bg=new GradientDrawable();bg.setColor(AppThemeColors.surface(this));bg.setCornerRadius(dp(15));card.setBackground(bg);card.addView(label(title,16,AppThemeColors.text(this),true));TextView d=label(desc,12,AppThemeColors.muted(this),false);d.setPadding(0,dp(4),0,0);card.addView(d);card.setOnClickListener(v->open(target));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(9);root.addView(card,lp);}
 
-private void addPowerSaverQuickToggle(LinearLayout root){
- LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(15),dp(12),dp(15),dp(12));
- GradientDrawable bg=new GradientDrawable();bg.setColor(AppThemeColors.surface(this));bg.setCornerRadius(dp(15));card.setBackground(bg);
- card.addView(label("وضع توفير الطاقة",16,AppThemeColors.text(this),true));
- TextView desc=label("إيقاف أصوات التذكيرات وخفض صوت الأذان. يمكنك تشغيله أو إيقافه مباشرة من هنا.",12,AppThemeColors.muted(this),false);desc.setPadding(0,dp(4),0,dp(6));card.addView(desc);
- Switch toggle=new Switch(this);toggle.setText("تفعيل وضع توفير الطاقة");
- android.content.SharedPreferences prefs=getSharedPreferences("zad_reminders",MODE_PRIVATE);
- toggle.setChecked(prefs.getBoolean("power_saver_enabled",false));card.addView(toggle);
- toggle.setOnCheckedChangeListener((button,enabled)->{
-  prefs.edit().putBoolean("power_saver_enabled",enabled).apply();
-  if(enabled)ReminderAudioService.stop(this);
-  Toast.makeText(this,enabled?"تم تفعيل وضع توفير الطاقة":"تم إيقاف وضع توفير الطاقة",Toast.LENGTH_SHORT).show();
- });
- LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(9);root.addView(card,lp);
-}
-@Override public void onCreate(Bundle b){super.onCreate(b);AppThemeColors.apply(this);build();}
-private void build(){ScrollView scroll=new ScrollView(this);LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(14),dp(14),dp(14),dp(24));root.setBackgroundColor(AppThemeColors.bg(this));scroll.addView(root);
-TextView title=label("المزيد من خدمات نداء",23,AppThemeColors.text(this),true);title.setGravity(Gravity.CENTER);title.setPadding(0,0,0,dp(4));root.addView(title);
-title.setOnLongClickListener(v->{startActivity(new Intent(this,AdminActivity.class));return true;});
-section(root,"🕌 الصلاة والأذان");
-add(root,"مواقيت الصلاة","عرض المواقيت وتحديثها واختيار المدينة",PrayerDashboardActivity.class);
-add(root,"الأذان والتنبيهات لكل صلاة","لكل صلاة: أذان كامل، أذان قصير، صامت، أو بلا تنبيه، مع تذكير الإقامة وعدد دقائقها",AdhanSettingsActivity.class);
-add(root,"خلفيات شاشة الأذان","اختر صورة تظهر على الشاشة كاملة عند دخول وقت الصلاة",AdhanWallpaperSettingsActivity.class);
-add(root,"التنبيهات اليومية","إدارة التذكيرات والأذكار والتنبيهات",DailyReminderSettingsActivity.class);
-addPowerSaverQuickToggle(root);
-section(root,"📿 الرقية والابتهالات");
-add(root,"الرقية الشرعية","اختيار القارئ وتشغيل الرقية أو إيقافها",RuqyahActivity.class);
-add(root,"الابتهالات والإنشاد","تسجيلات الابتهالات الدينية",AudioLibraryActivity.class);
-section(root,"🎞️ محتوى إيماني");
-add(root,"الوقفات الإيمانية","وقفة قصيرة متجددة من المحتوى المنشور في لوحة الإدارة",FaithReflectionsActivity.class);
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
 
-section(root,"🧭 خدمات إسلامية");
-add(root,"بوصلة القبلة","تحديد اتجاه القبلة",QiblaActivity.class);
-add(root,"المكتبة الإسلامية","الكتب والسنة والأدعية",FaithLibraryActivity.class);
-add(root,"التقويم الهجري والميلادي","المناسبات والتواريخ",CalendarActivity.class);
-section(root,"☀️ الأذكار والأوراد");
-add(root,"مكتبة الأذكار","٦١ ذكرًا في ٨ تصنيفات: الصباح والمساء والاستيقاظ والنوم وبعد الصلاة والهم والحزن والسفر والاستخارة، مع النص والمصدر والعداد",AzkarActivity.class);
-add(root,"وردي اليومي","متابعة الورد والأذكار اليومية",DailyWirdActivity.class);
-add(root,"ورد يوم الجمعة","أذكار وأعمال يوم الجمعة",FridayWirdActivity.class);
-add(root,"ختمة القرآن","تقسيم الختمة على أيام، ورد يومي بالجزء والصفحة، تقدمك، وتذكير بالورد",KhatmaActivity.class);
-section(root,"⚙️ إعدادات التطبيق");
-add(root,"حالة التنبيهات","التنبيهات الدقيقة والصلاحيات وأقرب موعد، وخطوات تشغيل ColorOS",AlarmHealthActivity.class);
-add(root,"اللغة والثيم","اختيار لغة الواجهة وتغيير ألوان التطبيق",LanguageSettingsActivity.class);
-setContentView(AppTabs.wrap(this,scroll,"more"));}
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Everything that is not one of the five main destinations lives here, grouped so a
+ * section can be found at a glance instead of scrolling one long list of cards.
+ */
+public class MoreActivity extends Activity {
+
+    private int dp(float n) { return Ui.dp(this, n); }
+
+    private void open(Class<?> target) { startActivity(new Intent(this, target)); }
+
+    @Override
+    public void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        AppThemeColors.apply(this);
+        build();
+    }
+
+    private void build() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 26));
+        root.setBackgroundColor(Ui.bg(this));
+        scroll.addView(root);
+
+        TextView title = Ui.text(this, "المزيد", 22, Ui.ink(this), true);
+        title.setOnLongClickListener(v -> { startActivity(new Intent(this, AdminActivity.class)); return true; });
+        root.addView(title);
+        TextView subtitle = Ui.text(this, "كل خدمات نداء مرتّبة في مكان واحد", 12, Ui.muted(this), false);
+        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(-1, -2);
+        subtitleLp.topMargin = dp(4);
+        root.addView(subtitle, subtitleLp);
+
+        root.addView(Ui.sectionTitle(this, "الصلاة والأذان"));
+        List<View> prayer = new ArrayList<>();
+        prayer.add(Ui.tile(this, "prayer", "مواقيت الصلاة", () -> open(PrayerDashboardActivity.class)));
+        prayer.add(Ui.tile(this, "azkar", "الأذان والتنبيهات", () -> open(AdhanSettingsActivity.class)));
+        prayer.add(Ui.tile(this, "calendar", "خلفيات شاشة الأذان", () -> open(AdhanWallpaperSettingsActivity.class)));
+        prayer.add(Ui.tile(this, "more", "التنبيهات اليومية", () -> open(DailyReminderSettingsActivity.class)));
+        Ui.grid(root, prayer, 2, 10);
+        addPowerSaver(root);
+
+        root.addView(Ui.sectionTitle(this, "القرآن والذكر"));
+        List<View> quran = new ArrayList<>();
+        quran.add(Ui.tile(this, "mushaf", "المصحف الشريف", () -> open(MushafPageActivity.class)));
+        quran.add(Ui.tile(this, "listening", "استماع القرآن", () -> open(QuranListeningActivity.class)));
+        quran.add(Ui.tile(this, "azkar", "مكتبة الأذكار", () -> open(AzkarActivity.class)));
+        quran.add(Ui.tile(this, "azkar", "وردي اليومي", () -> open(DailyWirdActivity.class)));
+        quran.add(Ui.tile(this, "calendar", "ورد يوم الجمعة", () -> open(FridayWirdActivity.class)));
+        quran.add(Ui.tile(this, "mushaf", "ختمة القرآن", () -> open(KhatmaActivity.class)));
+        quran.add(Ui.tile(this, "more", "حلقة الذكر", () -> open(CircleActivity.class)));
+        Ui.grid(root, quran, 2, 10);
+
+        root.addView(Ui.sectionTitle(this, "الصوتيات"));
+        List<View> audio = new ArrayList<>();
+        audio.add(Ui.tile(this, "radio", "إذاعة القرآن", () -> open(RadioActivity.class)));
+        audio.add(Ui.tile(this, "listening", "الرقية الشرعية", () -> open(RuqyahActivity.class)));
+        audio.add(Ui.tile(this, "listening", "الابتهالات والإنشاد", () -> open(AudioLibraryActivity.class)));
+        Ui.grid(root, audio, 2, 10);
+
+        root.addView(Ui.sectionTitle(this, "خدمات إسلامية"));
+        List<View> services = new ArrayList<>();
+        services.add(Ui.tile(this, "prayer", "بوصلة القبلة", () -> open(QiblaActivity.class)));
+        services.add(Ui.tile(this, "mushaf", "المكتبة الإسلامية", () -> open(FaithLibraryActivity.class)));
+        services.add(Ui.tile(this, "calendar", "التقويم الهجري", () -> open(CalendarActivity.class)));
+        services.add(Ui.tile(this, "ramadan", "رمضان", () -> open(RamadanActivity.class)));
+        services.add(Ui.tile(this, "tasbeeh", "السبحة الإلكترونية", () -> open(TasbeehActivity.class)));
+        services.add(Ui.tile(this, "more", "الوقفات الإيمانية", () -> open(FaithReflectionsActivity.class)));
+        Ui.grid(root, services, 2, 10);
+
+        List<String[]> extra = AppTabs.contentTabs(this);
+        if (!extra.isEmpty()) {
+            root.addView(Ui.sectionTitle(this, "أقسام إضافية"));
+            List<View> extraTiles = new ArrayList<>();
+            for (String[] tab : extra) {
+                final String key = tab[0];
+                final String label = tab[1];
+                final String icon = tab[2];
+                extraTiles.add(Ui.tile(this, "more", label, () -> {
+                    Intent in = new Intent(this, CustomTabActivity.class);
+                    in.putExtra("tab_id", key);
+                    in.putExtra("tab_title", label);
+                    in.putExtra("tab_icon", icon);
+                    startActivity(in);
+                }));
+            }
+            Ui.grid(root, extraTiles, 2, 10);
+        }
+
+        root.addView(Ui.sectionTitle(this, "الإعدادات"));
+        List<View> settings = new ArrayList<>();
+        settings.add(Ui.tile(this, "more", "حالة التنبيهات", () -> open(AlarmHealthActivity.class)));
+        settings.add(Ui.tile(this, "home", "اللغة والثيم", () -> open(LanguageSettingsActivity.class)));
+        Ui.grid(root, settings, 2, 10);
+
+        setContentView(AppTabs.wrap(this, scroll, "more"));
+    }
+
+    private void addPowerSaver(LinearLayout root) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setBackground(Ui.card(this));
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.addView(Ui.text(this, "وضع توفير الطاقة", 14.5f, Ui.ink(this), true));
+        TextView desc = Ui.text(this, "يهدّي أصوات التذكيرات ويخفض صوت الأذان", 11.5f, Ui.muted(this), false);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, -2);
+        descLp.topMargin = dp(3);
+        body.addView(desc, descLp);
+        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        bodyLp.setMarginEnd(dp(10));
+        card.addView(body, bodyLp);
+
+        Switch toggle = new Switch(this);
+        android.content.SharedPreferences prefs = getSharedPreferences("zad_reminders", MODE_PRIVATE);
+        toggle.setChecked(prefs.getBoolean("power_saver_enabled", false));
+        toggle.setOnCheckedChangeListener((button, enabled) -> {
+            prefs.edit().putBoolean("power_saver_enabled", enabled).apply();
+            if (enabled) ReminderAudioService.stop(this);
+            Toast.makeText(this, enabled ? "تم تفعيل وضع توفير الطاقة" : "تم إيقاف وضع توفير الطاقة", Toast.LENGTH_SHORT).show();
+        });
+        card.addView(toggle, new LinearLayout.LayoutParams(-2, -2));
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        root.addView(card, lp);
+    }
 }

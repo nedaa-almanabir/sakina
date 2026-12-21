@@ -160,7 +160,7 @@ public class AzkarActivity extends Activity {
         reset.setOnClickListener(v->{if(!shown.isEmpty()){remaining=shown.get(index).count;render();}});
         prev.setOnClickListener(v->{if(index>0){index--;remaining=shown.get(index).count;render();}});
         next.setOnClickListener(v->{if(index<shown.size()-1){index++;remaining=shown.get(index).count;render();}});
-        setContentView(AppTabs.wrap(this,scroll,"more"));
+        setContentView(AppTabs.wrap(this,scroll,"azkar"));
     }
     private void filter(){shown.clear();for(Zikr z:items)if(z.category.equals(currentCategory))shown.add(z);index=0;remaining=shown.isEmpty()?0:shown.get(0).count;render();}
     private void render(){
